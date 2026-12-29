@@ -1,6 +1,23 @@
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { checkCitation, checkMailbox, excerpt, references, target, workshop } from "./check-docs.ts";
+
+test("walkthrough screenshots reserve their space before GitHub jumps to the test report", () => {
+  for (const lang of ["de", "en"]) {
+    const page = new URL("../docs/" + lang + "/rundgang.md", import.meta.url);
+    const text = readFileSync(page, "utf8");
+    const images = references(text).links.filter(link => link.endsWith(".png"));
+    assert(images.length > 0);
+    for (const src of images) {
+      const png = readFileSync(new URL(src, page));
+      const tag = text.match(/<img\b[^>]*>/g)?.find(t => t.includes('src="' + src + '"'));
+      assert(tag, lang + "/" + src + ": use an img tag with dimensions");
+      assert.equal(tag.match(/\bwidth="(\d+)"/)?.[1], String(png.readUInt32BE(16)), src);
+      assert.equal(tag.match(/\bheight="(\d+)"/)?.[1], String(png.readUInt32BE(20)), src);
+    }
+  }
+});
 
 test("confidential reports go to the displayed mailbox for that policy in either language", () => {
   const link = (label: string, dest = label) =>
