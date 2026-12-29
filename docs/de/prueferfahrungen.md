@@ -119,7 +119,7 @@ im Bericht stehen?
 
 Die [Folgeprüfung](../../packages/core/src/cycles.ts#L226-L240) hält
 fest, wo du nachgesehen hast und wie weit die Nachprüfung reicht. Im
-[Test](../../apps/service/test/review.test.ts#L676-L693) bleibt der
+[Test](../../apps/service/test/review.test.ts#L678-L696) bleibt der
 früher bestätigte Befund trotz dieser Suche wirksam. Für eine bestätigte
 Behebung brauchst du einen eigenen Nachweis. Das bloße Ausbleiben einer
 neuen KI-Meldung reicht erst recht nicht.

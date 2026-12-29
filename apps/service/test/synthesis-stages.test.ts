@@ -80,18 +80,17 @@ describe("a summary in stages (section 62)", () => {
     expect(usage.byOutcome.gespeichert).toBe(8);
   });
 
-  it("builds no overview of the whole when a group is cancelled, and removes nothing it kept before", async () => {
-    await rm(join(project.dataDir, "overview.json"));
+  it("keeps the other group's summary but builds no whole overview after cancellation", async () => {
+    await rm(join(project.dataDir, "overview.json"), { force: true });
     const model = await staged();
+    // Group labels repeat across syntheses. Only wait for jobs created by this request.
+    const previous = new Set(project.jobs.keys());
+    const current = () => [...project.jobs.values()].filter((j) => !previous.has(j.id) && j.kind === "synthesis");
     const first = await project.startSynthesis({ provider: "claude", model, effort: null });
     expect(project.cancel(first.id)).toBe(true);
-    await ended(first);
-    const second = project.jobList().find((j) => j.target === "#1/2/2")!;
-    await ended(project.jobs.get(second.id)!);
-    await new Promise((r) => setTimeout(r, 300));
-    expect(first.status).toBe("cancelled");
-    expect(project.jobList().some((j) => j.target === root && j.kind === "synthesis" && j.startedAt > first.startedAt)).toBe(false);
-    await expect(readFile(join(project.dataDir, "overview.json"), "utf8")).rejects.toThrow();
+    await Promise.all(current().map(ended));
+    expect(current().map((j) => [j.target, j.status]).sort()).toEqual([["#1/1/2", "cancelled"], ["#1/2/2", "done"]]);
+    await expect(readFile(join(project.dataDir, "overview.json"), "utf8")).rejects.toMatchObject({ code: "ENOENT" });
     // An earlier run's groups were removed when this one started; this run kept the group that ended.
     expect(await readdir(join(project.dataDir, "zusammenfassung"))).toEqual(["stufe-1-gruppe-2-von-2.json"]);
   });

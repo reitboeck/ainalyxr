@@ -103,7 +103,7 @@ const citations: Record<string, string[]> = {
   "packages/core/src/test-evidence.ts#L128-L144": ["matched !== true"],
   "apps/service/test/support.test.ts#L442-L453": ["matched: false", "rejects"],
   "packages/core/src/cycles.ts#L226-L240": ['action.kind === "check"', "row.canCheck"],
-  "apps/service/test/review.test.ts#L676-L693": ["does not promote a manual negative result"],
+  "apps/service/test/review.test.ts#L678-L696": ["does not promote a manual negative result"],
 };
 
 export function checkCitation(snippet: string, key: string) {

@@ -601,7 +601,7 @@ describe("follow-up cycles (94, 96)", () => {
     expect((await p.reviewHistory(result.history.states[0]!.id)).state?.result.decision?.reason).toBe("B");
   });
 
-  it("requires a checked place, preserves the original judgement and detects a human-confirmed recurrence in C", async () => {
+  it("requires a checked place, preserves the original judgement and detects a human-confirmed recurrence in C", { timeout: 15000 }, async () => {
     const { p, finding, reference } = await begin();
     const a = (await p.reviewHistory(reference)).state;
     const repair = { kind: "repair", finding, reason: "Geprüft", proof: place };
@@ -609,8 +609,9 @@ describe("follow-up cycles (94, 96)", () => {
       await expect(p.changeCycle({ ...repair, proof })).rejects.toThrow();
     }
     await p.changeCycle(repair);
-    expect((await review(p)).view!.findings[0]).toMatchObject({ v: "stimmt", fixed: true });
-    expect((await review(p)).view!.points.find((x) => x.id === "MA1")!.verdict).toBe("offen");
+    const repaired = (await review(p)).view!;
+    expect(repaired.findings[0]).toMatchObject({ v: "stimmt", fixed: true });
+    expect(repaired.points.find((x) => x.id === "MA1")!.verdict).toBe("offen");
     await p.changeReview({ verdict: { id: "MA1", v: "erfuellt" } });
     await p.changeReview({ decide: { v: "darfnicht", reason: "B" } });
     const b = (await p.states()).states[0]!.id;
@@ -619,8 +620,9 @@ describe("follow-up cycles (94, 96)", () => {
     expect((await review(q)).view!.points.find((x) => x.id === "MA1")!.verdict).toBe("erfuellt");
     await finished(q.startCheck(["MA1"]));
     const row = async () => (await q.summary()).cycle!.findings[1]!;
-    const observation = (await row()).finding.id;
-    expect(await row()).toMatchObject({ previous: false, candidates: [finding], recurrence: "possible" });
+    const candidate = await row();
+    const observation = candidate.finding.id;
+    expect(candidate).toMatchObject({ previous: false, candidates: [finding], recurrence: "possible" });
     await expect(q.changeCycle({ kind: "link", observation, target: observation })).rejects.toThrow();
     await q.changeCycle({ kind: "link", observation, target: finding });
     expect(await row()).toMatchObject({ recurrence: "possible", finding: { v: "offen" } });

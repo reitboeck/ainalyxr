@@ -114,7 +114,7 @@ haven’t run the code. What can you put in the report?
 
 The [follow-up review](../../packages/core/src/cycles.ts#L226-L240)
 records where you looked and the limits of that check. In the
-[test](../../apps/service/test/review.test.ts#L676-L693) the previously
+[test](../../apps/service/test/review.test.ts#L678-L696) the previously
 confirmed finding still blocks a positive verdict. Confirming a fix
 takes evidence of its own. Silence from the AI on a later pass falls
 short too.
