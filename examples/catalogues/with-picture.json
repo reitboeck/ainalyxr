@@ -1,0 +1,154 @@
+{
+  "ainalyxr_katalog": 2,
+  "name": "Example: warehouse site",
+  "fassung": "1",
+  "betreiber": "Example team",
+  "beschreibung": "Invented example. A site with a DMZ and an intranet. Only the proxy goes outside; the applications stand in the intranet.",
+  "umgebung": {
+    "zonen": [
+      "Internet",
+      "DMZ",
+      "Intranet"
+    ],
+    "knoten": [
+      {
+        "id": "lieferant",
+        "zone": "Internet",
+        "name": "Supplier portal",
+        "art": "External service",
+        "fremd": true,
+        "namen": [
+          "portal.lieferant.example"
+        ],
+        "dienste": [
+          {
+            "id": "portal-https",
+            "name": "Order interface",
+            "protokoll": "HTTPS",
+            "port": 443
+          }
+        ]
+      },
+      {
+        "id": "proxy",
+        "zone": "DMZ",
+        "name": "Proxy",
+        "art": "Server",
+        "namen": [
+          "proxy.lager.example"
+        ],
+        "dienste": [
+          {
+            "id": "proxy-http",
+            "name": "Web proxy",
+            "protokoll": "HTTP-Proxy",
+            "port": 3128
+          }
+        ]
+      },
+      {
+        "id": "mail",
+        "zone": "DMZ",
+        "name": "Mail relay",
+        "art": "Server",
+        "namen": [
+          "mail.lager.example"
+        ],
+        "dienste": [
+          {
+            "id": "mail-smtp",
+            "name": "Outgoing mail",
+            "protokoll": "SMTP",
+            "port": 25
+          }
+        ]
+      },
+      {
+        "id": "app",
+        "zone": "Intranet",
+        "name": "Application server",
+        "art": "Server",
+        "namen": [
+          "app.lager.example"
+        ],
+        "dienste": [
+          {
+            "id": "app-https",
+            "name": "Warehouse ledger",
+            "protokoll": "HTTPS",
+            "port": 8443
+          }
+        ]
+      },
+      {
+        "id": "db",
+        "zone": "Intranet",
+        "name": "Database server",
+        "art": "Server",
+        "namen": [
+          "db.lager.example"
+        ],
+        "dienste": [
+          {
+            "id": "db-pg",
+            "name": "Warehouse database",
+            "protokoll": "PostgreSQL",
+            "port": 5432
+          }
+        ]
+      },
+      {
+        "id": "plaetze",
+        "zone": "Intranet",
+        "name": "Warehouse workstations",
+        "art": "Workstation",
+        "dienste": []
+      }
+    ],
+    "wege": [
+      {
+        "von": "app",
+        "nach": "db-pg"
+      },
+      {
+        "von": "app",
+        "nach": "mail-smtp"
+      },
+      {
+        "von": "app",
+        "nach": "proxy-http"
+      },
+      {
+        "von": "proxy",
+        "nach": "portal-https"
+      },
+      {
+        "von": "plaetze",
+        "nach": "app-https"
+      }
+    ]
+  },
+  "punkte": [
+    {
+      "id": "EN1",
+      "text": "Outgoing connections only on routes drawn in the picture",
+      "pflicht": true,
+      "regel": {
+        "wege": "hinaus"
+      }
+    },
+    {
+      "id": "EN2",
+      "text": "Accepts connections only as a drawn service",
+      "pflicht": true,
+      "regel": {
+        "wege": "herein"
+      }
+    },
+    {
+      "id": "EN3",
+      "text": "Runs without administrator rights",
+      "pflicht": false
+    }
+  ]
+}

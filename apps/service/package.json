@@ -1,0 +1,25 @@
+{
+  "name": "@ainalyxr/service",
+  "version": "0.1.0-alpha.1",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application": {
+      "types": "./dist/application.d.ts",
+      "default": "./dist/application.js"
+    },
+    "./programs": {
+      "types": "./dist/programs.d.ts",
+      "default": "./dist/programs.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --fsModuleCachePath ./node_modules/.vitest-cache --exclude 'dist/**'",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@ainalyxr/core": "workspace:*"
+  }
+}

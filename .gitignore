@@ -1,0 +1,22 @@
+# macOS Finder metadata
+.DS_Store
+
+# Node workspace
+node_modules/
+dist/
+/build/
+
+# Local configuration, credentials and diagnostics
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+*.log
+
+# Local review data and generated exports
+.ainalyxr/
+ainalyxr-*.zip
+ainalyxr-bericht-*.pdf
+ainalyxr-report-*.pdf

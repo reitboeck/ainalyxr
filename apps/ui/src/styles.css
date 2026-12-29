@@ -1,0 +1,142 @@
+/*
+ * Colour schemes (user decision, 2026-12-05; decision 39).
+ * theme.ts sets data-scheme (a hue) and data-mode (light or dark, "system" already resolved) on <html>.
+ * Contracts worth knowing:
+ * - The scheme colours the chrome, lines, links, the selection and the accent (main buttons, the current
+ *   step, pressed buttons). It never colours meaning: an AI statement is ochre in every scheme.
+ * - The colours of meaning (fact, AI statement, note, warning, environment) are set per mode below;
+ *   a scheme overrides one only where it would clash with its hue, always for both modes.
+ * - The report as PDF sets its own light colours and follows no scheme.
+ * - Monaco reads these variables (theme.ts), so a colour changed here reaches the viewer too.
+ * - Borders and outlines take the -rule colours, a mix of a colour of meaning (or the accent) with the
+ *   panel; text, marks and filled surfaces keep the full colour. Full-strength borders everywhere were
+ *   too loud, in the dark mode very much so (user, 2026-12-05).
+ * - Native controls and focus rings take the accent, not the system's own colour.
+ */
+:root {
+  color-scheme: light;
+  --mono: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  --ai: #f3efe3; --ai-edge: #a37a1e; --ai-ink: #3a3222; --look: #fbe9e4; --look-edge: #c2513a;
+  --fact: #e9f1ee; --fact-edge: #2f7d68; --env: #e8eef8; --env-edge: #3d64a8; --note: #f1ecf7; --note-edge: #7a52a8;
+  --code-note: #f0f0f0; --code-note-edge: #9b9b9b;
+  /* Petrol light until theme.ts has set the scheme. */
+  --bg: #f6f9f9; --panel: #ffffff; --chrome: #e5eef0; --line: #d1dfe1; --ink: #132023; --soft: #485d61; --link: #1b5b6a;
+  --accent: #1d5e6e; --accent-ink: #ffffff; --sel: #d7e7ea;
+}
+:root[data-mode="dunkel"] {
+  color-scheme: dark;
+  --ai: #2a2618; --ai-edge: #c9a44a; --ai-ink: #eadfc2; --look: #33201c; --look-edge: #e0785f;
+  --fact: #182822; --fact-edge: #55b299; --env: #1a2334; --env-edge: #86a8e4; --note: #241d30; --note-edge: #b294dc;
+  --code-note: #282828; --code-note-edge: #8a8a8a;
+}
+
+:root[data-scheme="tuerkis"] {
+  --bg: #f6fafa; --panel: #ffffff; --chrome: #e8f3f3; --line: #d3e5e5; --ink: #16201f; --soft: #4d6261; --link: #0a6a6e;
+  --accent: #0b7f80; --accent-ink: #ffffff; --sel: #dbeeed;
+  --fact: #eef3e4; --fact-edge: #5a7d22;
+}
+:root[data-scheme="tuerkis"][data-mode="dunkel"] {
+  --bg: #0f1717; --panel: #152020; --chrome: #111b1b; --line: #26393a; --ink: #e2eeed; --soft: #9bb3b2; --link: #62d2d0;
+  --accent: #2bb3b1; --accent-ink: #04201f; --sel: #1d3333;
+  --fact: #1f2614; --fact-edge: #9cbf5a;
+}
+:root[data-scheme="blau"] {
+  --bg: #f7f9fc; --panel: #ffffff; --chrome: #e8eef8; --line: #d5deec; --ink: #151b25; --soft: #4f5c70; --link: #1d52ad;
+  --accent: #2858b3; --accent-ink: #ffffff; --sel: #dce6f6;
+  --env: #e4f1f0; --env-edge: #2c7a76;
+}
+:root[data-scheme="blau"][data-mode="dunkel"] {
+  --bg: #10141c; --panel: #161c27; --chrome: #121722; --line: #27314a; --ink: #e3e8f2; --soft: #9eabc2; --link: #8ab4ff;
+  --accent: #5b8ae6; --accent-ink: #08142b; --sel: #1f2a40;
+  --env: #132a29; --env-edge: #6cc0bb;
+}
+:root[data-scheme="violett"] {
+  --bg: #f9f7fc; --panel: #ffffff; --chrome: #efeaf8; --line: #e0d8ee; --ink: #1c1724; --soft: #5c5470; --link: #573bab;
+  --accent: #6446bd; --accent-ink: #ffffff; --sel: #e7dff6;
+  --note: #f8ebf1; --note-edge: #a8457a;
+}
+:root[data-scheme="violett"][data-mode="dunkel"] {
+  --bg: #14111b; --panel: #1b1726; --chrome: #16121f; --line: #30284a; --ink: #ebe6f4; --soft: #aea3c6; --link: #bba3ff;
+  --accent: #9475e6; --accent-ink: #130b2a; --sel: #2a2240;
+  --note: #2e1a25; --note-edge: #e08ab4;
+}
+:root[data-scheme="petrol"] {
+  --bg: #f6f9f9; --panel: #ffffff; --chrome: #e5eef0; --line: #d1dfe1; --ink: #132023; --soft: #485d61; --link: #1b5b6a;
+  --accent: #1d5e6e; --accent-ink: #ffffff; --sel: #d7e7ea;
+  --fact: #eef3e4; --fact-edge: #5a7d22;
+}
+:root[data-scheme="petrol"][data-mode="dunkel"] {
+  --bg: #0e1517; --panel: #142022; --chrome: #101a1c; --line: #243b3f; --ink: #e0ecee; --soft: #98b0b4; --link: #6cc3d6;
+  --accent: #3a98ad; --accent-ink: #04191e; --sel: #1b3135;
+  --fact: #1f2614; --fact-edge: #9cbf5a;
+}
+/* The warm scheme ainalyxr had before, kept as the fifth hue. Its light accent is darker than the ochre of
+   an AI statement, so that white text on a main button reaches 4.5 : 1 (it had 3.9 : 1). */
+:root[data-scheme="klassisch"] {
+  --bg: #fbfaf7; --panel: #ffffff; --chrome: #f3f1eb; --line: #e2dfd8; --ink: #1d1f23; --soft: #5d6470; --link: #1f5fb0;
+  --accent: #8f6a18; --accent-ink: #ffffff; --sel: #ece8dc;
+}
+:root[data-scheme="klassisch"][data-mode="dunkel"] {
+  --bg: #15171b; --panel: #1c1f25; --chrome: #181a1f; --line: #2c3038; --ink: #e6e3dc; --soft: #a2a8b3; --link: #7fb2f0;
+  --accent: #c9a44a; --accent-ink: #1d1f23; --sel: #2a2d35;
+}
+:root {
+  --rule-mix: 45%;
+  --fact-rule: color-mix(in srgb, var(--fact-edge) var(--rule-mix), var(--panel));
+  --ai-rule: color-mix(in srgb, var(--ai-edge) var(--rule-mix), var(--panel));
+  --look-rule: color-mix(in srgb, var(--look-edge) var(--rule-mix), var(--panel));
+  --env-rule: color-mix(in srgb, var(--env-edge) var(--rule-mix), var(--panel));
+  --note-rule: color-mix(in srgb, var(--note-edge) var(--rule-mix), var(--panel));
+  --accent-rule: color-mix(in srgb, var(--accent) var(--rule-mix), var(--panel));
+  accent-color: var(--accent);
+}
+:root[data-mode="dunkel"] { --rule-mix: 35%; }
+/* An id in a condition ("gilt, wenn: S3") explains itself on hover; the dotted line under the id says so (section 58). */
+.av-hint { text-decoration: underline dotted; text-underline-offset: 3px; }
+.av-hint:focus-visible { outline-offset: 0; }
+.av-tip { position: fixed; z-index: 1000; max-width: 360px; padding: 4px 9px; border-radius: 6px; background: var(--ink); color: var(--bg);
+  font-size: 12px; line-height: 1.4; pointer-events: none; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+.av-tip[hidden] { display: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-rule); outline-offset: 0; border-color: var(--accent-rule); }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.5 "Segoe UI", system-ui, sans-serif; }
+button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+input, select { font: inherit; font-size: 13.5px; padding: 5px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+
+/* Explanations between the lines live inside Monaco's view zones, outside any component. */
+.av-zone { font: 13.5px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ai-ink); background: var(--ai); border-left: 3px solid var(--ai-rule); border-radius: 0 8px 8px 0; padding: 7px 14px 8px; margin: 6px 24px 4px 0; max-width: 92ch; white-space: normal; }
+.av-zone.l2 { font-size: 13px; }
+.av-zone.look { background: var(--look); border-left-color: var(--look-rule); }
+.av-zone b { display: inline-block; margin-right: 10px; }
+.av-zone small { color: var(--soft); font-size: 11px; }
+.av-zone p { margin: 2px 0 0; }
+.av-line-hit { background: rgba(255, 213, 79, .35); }
+.av-zone.fact { background: var(--fact); border-left-color: var(--fact-rule); color: var(--ink); }
+/* The reviewer's own notes: a colour of their own, apart from the model's comments and from facts. */
+.av-zone.note { background: var(--note); border-left-color: var(--note-rule); color: var(--ink); }
+.av-zone.note p { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* In the code a note is neutral grey, so the file stays calm; elsewhere it keeps the note colour
+   (decision 53). The bar sits beside the line numbers; a click opens the note below. */
+.monaco-editor .av-note-bar { border-left: 4px solid var(--code-note-edge); margin-left: 3px; cursor: pointer; }
+.monaco-editor .av-note-bar:hover { border-left-color: var(--ink); }
+.av-zone.note.open { background: var(--code-note); border-left-color: var(--code-note-edge); }
+
+/* The report is rendered only while it is printed; then it is all that is printed. */
+.print-host { display: none; }
+@page { size: A4; margin: 16mm 15mm 18mm; }
+@media print {
+  html:has(body.printing-report), body.printing-report { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body.printing-report av-root { display: block !important; height: auto !important; overflow: visible !important; }
+  body.printing-report av-root > :not(.print-host) { display: none !important; }
+  body.printing-report .print-host { display: block; }
+}
+
+/* A cited place or a file path as a box of its own (decision 28, addendum 3): short ones stand
+   side by side, a long one takes its own line and wraps at its slashes (av-path), and only a
+   single piece wider than the line breaks inside. */
+.place { display: inline-block; max-width: 100%; vertical-align: top; overflow-wrap: anywhere; }

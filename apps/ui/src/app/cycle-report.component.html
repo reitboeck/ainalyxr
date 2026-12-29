@@ -1,0 +1,104 @@
+@if (summary().history?.error; as issue) {
+  <p class="warn" role="alert">{{ t.broken }} {{ issue }}</p>
+} @else if (summary().cycleReport; as r) {
+  <div [class.paper]="paper()">
+    <h3>{{ t.results }}</h3>
+    @if (!paper()) {
+      <av-cycle-select [summary]="summary()" (choose)="choose.emit($event)" />
+    }
+    <p>{{ t.reference }} · {{ reference() }}</p>
+    <p>{{ date(r.cycle.at) }} · {{ r.cycle.id.slice(0, 8) }} · {{ t.revision }} {{ r.revision }}</p>
+    <p class="judgement"><b>{{ end(r.end) }}</b>@if (r.at) { · {{ date(r.at) }} } @if (r.reason) { · {{ r.reason }} }</p>
+    @if (r.end) { <p class="small">{{ t.cutoff }}</p> }
+    @if (r.result; as result) {
+      @if (r.end) {
+        @for (p of result.tests; track p.id) { <av-test-status [point]="p.id" [status]="p.status" /> }
+      }
+      @if (result.guidanceChanged === null) { <p>{{ t.guidanceUnknown }}</p> }
+      @if (result.guidanceChanged) { <p class="warn">{{ t.guidanceChanged }}</p> }
+      @if (result.rule; as rule) {
+        <p><b>{{ rule.holds ? review.ruleHolds : review.ruleNotHolds }}</b> · {{ t.mandatory }} {{ rule.must }}</p>
+        @if (rule.blocking.length) { <p>{{ t.blocking }} · {{ rule.blocking.join(", ") }}</p> }
+        @if (rule.stale.length) { <p>{{ t.staleVerdicts }} · {{ rule.stale.join(", ") }}</p> }
+      } @else { <p class="warn">{{ t.noPlan }}</p> }
+      <div class="stats">
+        <span>{{ t.previousCount }}<b>{{ result.counts.previous }}</b></span>
+        <span>{{ t.newCount }}<b>{{ result.counts.fresh }}</b></span>
+        <span>{{ t.pendingCount }}<b>{{ result.counts.pending }}</b></span>
+        <span>{{ t.observations }}<b>{{ result.counts.observations }}</b></span>
+      </div>
+      @if (coverageCounts(); as c) {
+        <p>{{ t.coverage }} · {{ t.complete }} {{ c.complete }} · {{ t.partial }} {{ c.partial }} · {{ t.none }} {{ c.none }}</p>
+      }
+      @for (job of result.running; track $index) {
+        <p class="warn">{{ t.running }} · @if (job.challenge) { {{ t.challenge.title }} B{{ job.challenge }} · } {{ job.points.join(", ") }} {{ job.group }}</p>
+      }
+      @if (result.retired.length) { <p>{{ t.retired }} · {{ result.retired.join(", ") }}</p> }
+      <ng-template #findings>
+        @for (f of (paper() ? result.findings : result.findings.slice(0, limit())); track f.n) {
+          <article class="entry">
+            <h4>B{{ f.n }} · {{ pointRef(f.point) }} · {{ t[f.kind] }} @if (f.outcome !== f.kind) { · {{ t[f.outcome] }} }</h4>
+            @if (f.candidates.length) { <p>{{ t.candidates }} · B{{ f.candidates.join(", B") }}</p> }
+            @for (o of f.observations; track o.n) {
+              <div class="claim">
+                <p><b>B{{ o.n }} · {{ o.comment ? t.comments : t.ai }}</b> {{ o.group }} · {{ date(o.at) }}</p>
+                <p>{{ o.text }}</p>
+                <av-finding-detail [detail]="o.detail" />
+                @for (p of o.places; track $index) {
+                  <div class="small">{{ p.path }} @if (p.lines) { · {{ span(p.lines) }} } · {{ status(p.status) }}
+                    @if (p.found) { · {{ t.foundAt }} {{ span(p.found) }} }
+                  </div>
+                } @empty { <p class="small">{{ review.point.noPlace }}</p> }
+              </div>
+              <p class="judgement">{{ review.point.yourVerdict }} {{ judgement(o.v) }} @if (o.reason) { · {{ o.reason }} }
+                @if (o.blocked) { · {{ t.blocks }} } @if (!o.active) { · {{ t.inactive }} }
+              </p>
+              @if (o.challenge; as attempt) { <av-challenge [attempt]="attempt" /> }
+              @if (o.omitted.length) { <p>{{ t.none }} · {{ o.omitted.join(", ") }}</p> }
+              @if (o.repair; as a) {
+                <p class="judgement"><b>{{ a.valid ? t.fixed : t.stale }}</b> · {{ date(a.at) }} · {{ a.reason }} · {{ proof(a.proof) }}</p>
+              }
+              @if (o.check; as c) {
+                <p class="judgement"><b>{{ c.valid ? t.checked : t.staleCheck }}</b> · {{ t.area }} · {{ c.area }}</p>
+                <p>{{ t.limits }} · {{ c.limits }}</p>
+              }
+            }
+          </article>
+        }
+        @if (!paper() && limit() < result.findings.length) {
+          <button (click)="limit.set(limit() + 40)">{{ t.more }} · {{ limit() }} / {{ result.findings.length }}</button>
+        }
+      </ng-template>
+      <ng-template #coverage>
+        @for (p of result.coverage; track p.point) {
+          <div class="entry">
+            @if (paper() || r.end) { <b>{{ pointRef(p.point) }}</b> } @else { <button (click)="point.emit(p.point)">{{ pointRef(p.point) }}</button> }
+            · {{ t[p.status] }}
+            @if (p.repeated.length && p.repeated[0] !== p.point) { <div>{{ t.repeated }} · {{ p.repeated.join(", ") }}</div> }
+            @if (p.carried.length) { <div>{{ t.carried }} · {{ p.carried.join(", ") }}</div> }
+            @if (p.gaps.length) { <div>{{ t.missing }} · {{ p.gaps.join(", ") }}</div> }
+            @for (old of p.outdated; track old.unit) {
+              <div class="warn">{{ t.outdated }} · {{ old.unit }} @if (old.criterion) { · {{ t.criterionChanged }} }
+                @if (old.files.length) { · {{ old.files.join(", ") }} }
+              </div>
+            }
+            @if (p.unseen.length) { <div>{{ t.unseen }} · {{ p.unseen.join(", ") }}</div> }
+            @for (a of p.interrupted; track $index) {
+              <div class="warn">{{ t[a.kind] }} {{ a.group }} @if (a.lateReason) { · {{ t.lateReasons[a.lateReason] }} }</div>
+            }
+          </div>
+        }
+      </ng-template>
+      @if (paper()) {
+        @if (result.findings.length) { <h3>{{ t.resultRows }}</h3><ng-container *ngTemplateOutlet="findings" /> }
+        @if (result.coverage) { <h3>{{ t.coverage }}</h3><ng-container *ngTemplateOutlet="coverage" /> }
+      } @else {
+        @if (result.findings.length) { <details class="results"><summary>{{ t.resultRows }}</summary><ng-container *ngTemplateOutlet="findings" /></details> }
+        @if (result.coverage) { <details class="coverage"><summary>{{ t.coverage }}</summary><ng-container *ngTemplateOutlet="coverage" /></details> }
+      }
+    } @else {
+      <p class="warn">{{ t.legacy }}</p>
+      @if (r.outstanding.length) { <p>{{ t.open }} · {{ r.outstanding.join(", ") }}</p> }
+    }
+  </div>
+}

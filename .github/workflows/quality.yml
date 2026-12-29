@@ -1,0 +1,100 @@
+name: Quality
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 2'
+  workflow_dispatch:
+    inputs:
+      reviewed_tree:
+        description: Git tree ID of the independently reviewed source
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  NG_CLI_ANALYTICS: 'false'
+  CI: 'true'
+
+jobs:
+  checks:
+    if: github.event.repository.visibility == 'public' && github.event_name != 'schedule'
+    name: Verify (Node ${{ matrix.node }})
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["24.15.0","26.8.1"]' || '["24.15.0"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Confirm checkout and reviewed tree
+        env:
+          REVIEWED_TREE: ${{ inputs.reviewed_tree }}
+        run: |
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "Source tree $tree"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$tree" = "$REVIEWED_TREE"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Install pinned tools and dependencies
+        run: |
+          npm install --global --prefix "$RUNNER_TEMP/tools" pnpm@11.24.0 --ignore-scripts --no-audit --no-fund
+          export PATH="$RUNNER_TEMP/tools/bin:$PATH"
+          test "$(pnpm --version)" = 11.24.0
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          pnpm install --frozen-lockfile
+      - run: pnpm run check:tools
+      - run: pnpm run check:docs
+      - run: pnpm build
+      - run: pnpm test
+      - name: Desktop acceptance with PDF text checks
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if ! command -v pdftotext >/dev/null; then brew install poppler; fi
+          pdftotext -v
+          export AINALYXR_REQUIRE_PDF_TEXT=1
+          pnpm --filter @ainalyxr/desktop run acceptance
+      - name: Check tracked sources stayed unchanged
+        run: git diff --exit-code HEAD --stat
+
+  audit:
+    if: github.event.repository.visibility == 'public' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    name: Dependency advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Confirm checkout before querying the registry
+        env:
+          REVIEWED_TREE: ${{ inputs.reviewed_tree }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$(git rev-parse 'HEAD^{tree}')" = "$REVIEWED_TREE"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - name: Check all packages and the production subset
+        run: |
+          npm install --global --prefix "$RUNNER_TEMP/tools" pnpm@11.24.0 --ignore-scripts --no-audit --no-fund
+          export PATH="$RUNNER_TEMP/tools/bin:$PATH"
+          test "$(pnpm --version)" = 11.24.0
+          node scripts/check-audit.ts

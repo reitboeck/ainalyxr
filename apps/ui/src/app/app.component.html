@@ -1,0 +1,666 @@
+<header class="top">
+  @if (summary(); as s) {
+    <span class="project" [title]="t.shell.top.projectAt(s.root)">{{ projectLeaf(s.root) }}</span>
+    @if (frameLine(); as fl) {
+      <span class="held-for" [class.need]="!fl.set" role="group" [attr.aria-label]="t.shell.top.frame" [title]="t.shell.top.heldFor + ' ' + fl.env + ' · ' + t.shell.top.threat + ' ' + fl.threat">
+        <span>{{ t.shell.top.heldFor }} <b>{{ fl.env }}</b></span>
+        <span>{{ t.shell.top.threat }} <b>{{ fl.threat }}</b></span>
+        <button class="link" (click)="openFrame()">{{ fl.set ? t.shell.top.change : t.shell.top.set }}</button>
+      </span>
+    }
+  }
+  <span class="fill"></span>
+  <button #launchPractice [disabled]="loading()" (click)="practice.set(true)">{{ lang === 'de' ? 'Übung' : 'Practice' }} · Kranich</button>
+  @if (summary(); as s) {
+    <button class="open-interview" (click)="openInterview()">{{ t.interview.title }} @if (s.support?.open) { · {{ s.support.open }} }</button>
+  }
+  <span class="icons">
+    <button class="icon" [title]="t.shell.top.prompts" [attr.aria-label]="t.shell.top.prompts" (click)="openPrompts()"><av-icon name="prompts" /></button>
+    <button class="icon" [title]="t.shell.top.handbook" [attr.aria-label]="t.shell.top.handbook" (click)="openHandbook()"><av-icon name="handbook" /></button>
+    @if (summary(); as s) {
+      <button class="icon" [disabled]="loading() || !reportReady(s)" [title]="reportReady(s) ? t.shell.top.report : t.shell.top.reportLater" [attr.aria-label]="t.shell.top.report" (click)="openReport()"><av-icon name="report" /></button>
+    }
+    <!-- The desktop app has the menu entries (and ⌘,); the browser has no menu, so it gets the buttons. -->
+    @if (!hasMenu) {
+      <button class="icon" [title]="t.shell.top.settings" [attr.aria-label]="t.shell.top.settings" (click)="openSettings()"><av-icon name="settings" /></button>
+      <button class="icon" [title]="t.shell.aboutApp.title" [attr.aria-label]="t.shell.aboutApp.title" (click)="showAbout.set(true)"><av-icon name="about" /></button>
+    }
+  </span>
+  @if (summary()) { <button class="close" [disabled]="loading()" [title]="t.shell.top.closeTitle" (click)="closeProject()">{{ t.shell.top.close }}</button> }
+</header>
+@if (summary(); as s) {
+  <av-interview [summary]="s" (saved)="receiveReviewUpdate($event)" />
+  @if (welcome()) {
+    <div class="support-offer">{{ t.interview.offer }}
+      <button (click)="openInterview()">{{ t.interview.start }}</button>
+      <button (click)="dismissInterview()">{{ t.interview.later }}</button>
+    </div>
+  }
+  @if (settingsQuestions().length) {
+    <div class="support-offer warning" role="status">{{ t.interview.settings }}
+      @for (e of settingsQuestions(); track $index) {
+        <button (click)="openBlocker(e.id)">{{ targetName(e.id) }} · {{ t.support.status[e.status] }}</button>
+      }
+    </div>
+  }
+}
+
+@if (summary()) {
+  <nav class="steps" [attr.aria-label]="t.shell.top.steps">
+    @for (st of stepList(); track st.key) {
+      @if ($index > 0) { <i aria-hidden="true">›</i> }
+      <button class="step" [class]="st.state" [title]="st.note" [attr.aria-current]="st.state === 'now' ? 'step' : null" (click)="goStep(st.key)">@if (st.state === "done") {<span class="tick" aria-hidden="true">✓</span>}{{ st.label }}{{ st.mark }}</button>
+    }
+  </nav>
+}
+
+@if (next(); as n) {
+  <section class="next" [attr.aria-label]="t.shell.top.next">
+    <span class="what">{{ t.shell.top.next }}<b>{{ t.shell.steps[n.step] }}</b></span>
+    <span class="text">{{ n.text }}</span>
+    <span class="acts">
+      @for (a of n.others; track $index) { <button (click)="act(a)">{{ a.label }}</button> }
+      @if (n.primary; as a) { <button class="primary" [disabled]="a.disabled === true" (click)="act(a)">{{ a.label }}</button> }
+    </span>
+  </section>
+}
+
+@if (summary(); as s) {
+  <div class="work" #work>
+    <nav class="stripe left" [attr.aria-label]="t.shell.win.left">
+      <button [attr.aria-pressed]="layout().left === 'files'" (click)="toggle('left', 'files')">{{ t.shell.win.files }}</button>
+      <button [attr.aria-pressed]="layout().left === 'scope'" (click)="toggle('left', 'scope')">{{ t.shell.win.scope }}</button>
+      <button [attr.aria-pressed]="layout().left === 'outline'" (click)="toggle('left', 'outline')">{{ t.shell.win.outline }}</button>
+    </nav>
+
+    @if (layout().left; as w) {
+      <aside class="win" [style.width.px]="layout().leftWidth">
+        <div class="head">
+          <span>{{ w === "files" ? t.shell.win.files : w === "scope" ? t.shell.win.scope : t.shell.win.outline }}</span>
+          @if (w === "outline" && file()) { <span class="what mono">{{ leaf(file()!.entry.path) }}</span> }
+          @if (w === "files") { <span class="what">{{ t.shell.win.inScope(s.totals.scoped, s.totals.files) }}</span> }
+          <button class="x" [attr.aria-label]="t.shell.win.close" (click)="toggle('left', w)">×</button>
+        </div>
+        <div class="scroll">
+          @if (w === "files") {
+            @if (s.gaps.length > 0) { <p class="warn pending">{{ t.shell.win.gaps(s.gaps.length) }}</p> }
+            @if (s.plan; as plan) { <av-plan-exclusions [items]="plan.exclusions" /> }
+            @if (planGapText(s); as text) { <p class="warn pending">{{ text }} <button class="link" (click)="scopeByPlan()">{{ t.shell.next.scopeByPlan }}</button></p> }
+            @if (toolsLine(s.tools); as line) { <p class="hint">{{ line }}</p> }
+            <label class="only"><input type="checkbox" [checked]="onlyScope()" (change)="onlyScope.set(checked($event))" /> {{ t.shell.win.onlyScope }}</label>
+            <div class="tree" role="toolbar" aria-orientation="vertical" [attr.aria-label]="t.shell.win.files" (keydown)="moveFileFocus($event)">
+              @for (row of rows(); track row.path) {
+                <button type="button" class="row" [tabIndex]="fileTabStop() === row.path ? 0 : -1" (focus)="focusedPath.set(row.path)"
+                  [attr.aria-expanded]="row.dir ? row.open : null" [class.dir]="row.dir" [class.out]="!row.dir && !row.file?.inScope"
+                  [class.current]="!row.dir && row.path === file()?.entry?.path && tab() === 'file'"
+                  [style.padding-left.px]="8 + row.depth * 14" (click)="toggleRow(row)">
+                  @if (row.dir) {
+                    <span class="twist">{{ row.open ? "▾" : "▸" }}</span><span class="key">{{ row.name }}</span>
+                    <span class="count">{{ row.scoped }}/{{ row.count }}</span>
+                  } @else {
+                    <span class="key">{{ row.name }}</span>
+                    @if (broken().has(row.path)) { <span class="dot" [title]="t.shell.win.broken">●</span> }
+                    @if (row.file?.explained; as e) { <span class="badge" [class.old]="e !== 'aktuell'">{{ e === "aktuell" ? t.shell.win.commented : e === "unbelegt" ? t.start.unverified : t.shell.win.stale }}</span> }
+                    <span class="count">{{ row.file?.lines }}</span>
+                  }
+                </button>
+              }
+            </div>
+          } @else if (w === "scope") {
+            @if (triageRunning()) {
+              <p class="warn pending" role="status">{{ t.shell.win.triageRunning }}</p>
+            }
+            <p class="hint">{{ t.shell.win.onlyTicked }}</p>
+            @if (s.plan; as plan) { <av-plan-exclusions [items]="plan.exclusions" /> }
+            @if (planGapText(s); as text) { <p class="warn pending">{{ text }} <button class="link" (click)="scopeByPlan()">{{ t.shell.next.scopeByPlan }}</button></p> }
+            <h3>{{ t.shell.win.dirs }}</h3>
+            @for (d of s.dirs; track d.dir) {
+              <label class="check"><input type="checkbox" [checked]="dirIn(s, d.dir)" (change)="toggleDir(d.dir, checked($event))" />
+                <span class="key">{{ dirLabel(d.dir) }}</span><span class="count">{{ d.files }}</span></label>
+            }
+            @if (hasRootRow(s)) { <p class="hint">{{ t.shell.win.rootFiles(dirLabel(rootDir)) }}</p> }
+            <h3>{{ t.shell.win.tools }}</h3>
+            @for (tool of s.tools; track tool.paths[0]) {
+              <label class="tool"><input type="checkbox" [checked]="!tool.out && tool.by === null" [disabled]="tool.by !== null" (change)="toggleTool(tool, checked($event))" />
+                <span class="body">
+                  <span class="what"><span>{{ tool.what }}</span><span class="count">{{ tool.files }}</span></span>
+                  @for (p of tool.paths; track p) { <span class="path">{{ p }}</span> }
+                  <span class="state">{{ toolNote(tool) }} · {{ t.shell.win.recognisedBy(tool.mark) }}</span>
+                </span></label>
+            }
+            <p class="hint">{{ toolsHint(s.knownTools, s.tools.length) }}</p>
+            @if ((s.foreign ?? []).length > 0) {
+              <h3>{{ t.shell.win.foreign }}</h3>
+              @for (f of s.foreign; track f.path) {
+                <div class="tool"><span class="body">
+                  <span class="what"><span class="path"><av-path [path]="f.path" /></span><span class="count">{{ f.files }}</span></span>
+                  <span class="state">{{ t.shell.win.foreignState(f.scoped, f.files) }} · {{ t.shell.win.recognisedBy(f.mark) }}
+                    @if (f.scoped > 0) { · <button class="link" (click)="excludeForeign(f.path)">{{ t.shell.win.foreignExclude }}</button> }</span>
+                </span></div>
+              }
+              <p class="hint">{{ t.shell.win.foreignHint }}</p>
+            }
+            <h3>{{ t.shell.win.extensions }}</h3>
+            @for (e of s.extensions; track e.ext) {
+              @if (e.text) {
+                <label class="check"><input type="checkbox" [checked]="s.scope.extensions.includes(e.ext)" (change)="toggleExt(e.ext, checked($event))" />
+                  <span class="key">{{ e.ext === "" ? t.shell.win.noExtension : e.ext }}</span><span class="count">{{ e.files }}</span></label>
+              }
+            }
+            <p class="hint">{{ t.shell.win.guidance }}</p>
+            <h3>{{ t.shell.win.unread }}</h3>
+            @for (g of gaps(); track g.reason) {
+              <details><summary>{{ g.reason }}: {{ g.paths.length }}</summary>
+                @for (p of g.paths; track $index) { <div class="mono small">{{ p }}</div> }</details>
+            } @empty { <p class="hint">{{ t.shell.win.noGap }}</p> }
+            <p class="hint">{{ t.shell.win.gitIgnored }}</p>
+          } @else {
+            @if (file(); as f) { <av-outline [view]="f" [breaks]="fileBreaks()" (reveal)="reveal($event)" /> }
+            @else { <p class="hint">{{ t.shell.win.noFile }}</p> }
+          }
+        </div>
+      </aside>
+      <div class="grip" role="separator" aria-orientation="vertical" (pointerdown)="drag($event, 'left')"></div>
+    }
+
+    <div class="mid">
+      <div class="tabrow">
+      @if (tabEdge().left || tabEdge().right) {
+        <button class="page" [disabled]="!tabEdge().left" [title]="t.shell.tabs.pageLeft" [attr.aria-label]="t.shell.tabs.pageLeft" (click)="pageTabs('left')">‹</button>
+      }
+      <div class="tabs" role="tablist" #tabBar (wheel)="scrollTabs($event)" (scroll)="measureTabs()">
+        <button role="tab" class="tab" [attr.aria-selected]="tab() === 'status'" (click)="tab.set('status')">{{ t.shell.tabs.status }}</button>
+        <button role="tab" class="tab" [attr.aria-selected]="tab() === 'frame'" (click)="openFrame()">{{ t.shell.tabs.frame }}</button>
+        <button role="tab" class="tab" [attr.aria-selected]="tab() === 'start'" (click)="tab.set('start')">{{ t.shell.tabs.start }}</button>
+        @if (shownOverview()) {
+          <button role="tab" class="tab" [attr.aria-selected]="tab() === 'overview'" (click)="tab.set('overview')">{{ t.shell.tabs.overview }}{{ partView() ? ": " + partName(partView()!.name) : "" }}</button>
+        }
+        @if (classification()) {
+          <button role="tab" class="tab" [attr.aria-selected]="tab() === 'classify'" (click)="openClassify()">{{ t.shell.tabs.classify }}</button>
+        }
+        @if (environment()) {
+          <button role="tab" class="tab" [attr.aria-selected]="tab() === 'env'" (click)="tab.set('env')">{{ t.shell.tabs.env }}</button>
+        }
+        @if (reviewView() || review()?.error) {
+          <button role="tab" class="tab" [attr.aria-selected]="tab() === 'review'" (click)="openReview(tab() === 'review' ? null : reviewPoint())">{{ t.shell.tabs.review }}</button>
+          <button role="tab" class="tab" [attr.aria-selected]="tab() === 'close'" (click)="openClose()">{{ t.shell.tabs.close }}</button>
+        }
+        @for (p of openPaths(); track p) {
+          <span class="tab file" role="tab" [attr.aria-selected]="tab() === 'file' && file()?.entry?.path === p" [title]="p">
+            <button class="label" (click)="show({ path: p, line: 1 })">{{ leaf(p) }}</button>
+            <button class="x" [attr.aria-label]="t.shell.tabs.closeFile(p)" (click)="closeFile(p)">×</button>
+          </span>
+        }
+      </div>
+      @if (tabEdge().left || tabEdge().right) {
+        <button class="page" [disabled]="!tabEdge().right" [title]="t.shell.tabs.pageRight" [attr.aria-label]="t.shell.tabs.pageRight" (click)="pageTabs('right')">›</button>
+      }
+      </div>
+
+      <div class="content" #content>
+        @if (tab() === "status") {
+          <av-status (cycle)="writeReview('/api/cycles', { action: $event })" [summary]="presented()!" (choose)="selectCycle($event)" [saving]="savingReview()" (saveState)="writeReview('/api/states', { name: $event })" [proposals]="overview() ? proposals().list.length : 0" (go)="goFrom($event)" (open)="show($event)" />
+        } @else if (tab() === "frame") {
+          <av-frame [summary]="s" [next]="onward()?.label ?? ''" (go)="goOn()" (choose)="setEnvironment($event)" (threat)="setThreat($event)" (create)="createCatalogue($event)" (open)="show($event)" (env)="tab.set('env')" />
+        } @else if (tab() === "env") {
+          <!-- An environment that is gone from its folder leaves no page of its own: the frame says so. -->
+          @if (environment(); as e) { <av-environment [env]="e" [locked]="classification()?.fixed != null" (open)="show($event)" (place)="placeProject($event)" (save)="changeCatalogue({ save: $event })" (fresh)="reloadSummary()" /> }
+        } @else if (tab() === "start") {
+          <av-start [summary]="s" [proposals]="overview() ? proposals() : null" [triageRunning]="triageRunning()"
+            [synthesisRunning]="synthesisRunning()" [runningParts]="runningParts()" (triage)="askTriage()" (applyPlan)="scopeByPlan()"
+            (parts)="askParts($event)" (synthesis)="askSynthesis()" (showPart)="showPart($event)" (open)="show($event)"
+            (resumeRun)="resumeRun($event)" (dismissRun)="dismissRun($event)" />
+        } @else if (tab() === "overview") {
+          @if (partView(); as pv) {
+            <div class="part-head">{{ t.shell.part.of }} <b>{{ partName(pv.name) }}</b>
+              @if (overview()) { <button (click)="partView.set(null)">{{ t.shell.part.toWhole }}</button> }
+              @else { <button (click)="partView.set(null); tab.set('start')">{{ t.shell.part.toPlan }}</button> }</div>
+            <av-overview [overview]="pv.overview" [focus]="focus()" (open)="show($event)" />
+          } @else if (overview(); as o) {
+            @if (s.overview.from; as from) { <div class="part-head">{{ t.shell.part.whole(from.length) }}</div> }
+            <av-overview [overview]="o" [focus]="focus()" [reviewNotes]="notes()" [saveNote]="saveNote" [contradictions]="contraList()" (open)="show($event)" (mark)="markContradiction($event)" />
+          }
+        } @else if (tab() === "classify") {
+          @if (classification(); as c) { <av-classification [view]="c" [questions]="settingsQuestions()" (clarify)="openInterview({ kind:'classification', id:$event })" [reviewNotes]="notes()" [saveNote]="saveNote" (alter)="changeClassification($event)" (open)="show($event)" (env)="tab.set('env')" (frame)="openFrame()" /> }
+        } @else if (tab() === "review" || tab() === "close") {
+          @if (reviewView(); as v) {
+            @if (tab() === "review") {
+              <av-review [view]="v" (evidence)="openInterview(undefined, $event)" (clarify)="openInterview({ kind:'point', id:$event })" (resolve)="openInterview()" [summary]="s" [cycle]="summary()?.cycle" [classification]="classification()!" [point]="reviewPoint()" [costs]="review()!.ask" [docsCosts]="review()!.docsAsk ?? null" [docs]="review()!.docs ?? null" [limits]="limits()" [asking]="asking()" [groupEnds]="groupEnds()"
+                [reviewNotes]="notes()" [saveNote]="saveNote" (select)="pickPoint($event)" (alter)="changeReview($event)" (askPoints)="askCheck($event)"
+                (open)="show($event)" (prompt)="openPrompts('check')"
+                [checking]="checking()" (challenge)="askChallenge($event)" [followUps]="review()!.followUps ?? []" [followUpsError]="review()!.followUpsError ?? null" [followUpRunning]="followUpRunning()" (askFollowUp)="askFollowUp($event)"
+                [split]="s.split" [splitRunning]="splitRunning()" [overview]="overview()" (alterSplit)="changeSplit($event)" (askSplit)="askSplit($event)" (askSort)="askSort()" (splitPrompt)="openPrompts($event)" />
+            } @else {
+              <av-closing (questions)="openInterview(undefined, '', $event)" (scope)="layout().left !== 'scope' && toggle('left', 'scope')" [view]="v" [summary]="presented()!" (choose)="selectCycle($event)" [classification]="classification()!" (alter)="changeReview($event)" (point)="openBlocker($event)" (report)="openReport()" [handover]="makeHandover" />
+            }
+          } @else {
+            <p class="hint pad" role="status">{{ review()?.error ?? t.shell.noPoints }}</p>
+          }
+        } @else if (file(); as f) {
+          <av-file-view [view]="f" [jump]="jump()" [breaks]="fileBreaks()" [reviewNotes]="notes()" [saveNote]="saveNote" (noteAt)="startNote($event)" />
+        }
+      </div>
+
+      @if (!layout().bottom) {
+        <!-- Closed, the bottom window keeps its tabs in a slim bar, so each of the three is one click away. -->
+        <div class="btabs closed" role="tablist">
+          <button role="tab" class="btab" aria-selected="false" (click)="setBottom('jobs')">{{ t.shell.bottom.jobs }} @if (runningAll().length > 0) { <span class="n run">{{ runningAll().length }}</span> }</button>
+          <button role="tab" class="btab" aria-selected="false" (click)="setBottom('msgs')">{{ t.shell.bottom.messages }} @if (messageCount() > 0) { <span class="n">{{ messageCount() }}</span> }</button>
+          <button role="tab" class="btab" aria-selected="false" (click)="setBottom('breaks')">{{ t.shell.bottom.breaks }} @if (contradictions() > 0) { <span class="n">{{ contradictions() }}</span> }</button>
+        </div>
+      }
+      @if (layout().bottom; as b) {
+        <div class="grip flat" role="separator" aria-orientation="horizontal" (pointerdown)="drag($event, 'bottom')"></div>
+        <section class="bottom" [style.height.px]="layout().bottomHeight">
+          <div class="btabs" role="tablist">
+            <button role="tab" class="btab" [attr.aria-selected]="b === 'jobs'" (click)="setBottom('jobs')">{{ t.shell.bottom.jobs }} @if (runningAll().length > 0) { <span class="n run">{{ runningAll().length }}</span> }</button>
+            <button role="tab" class="btab" [attr.aria-selected]="b === 'msgs'" (click)="setBottom('msgs')">{{ t.shell.bottom.messages }} @if (messageCount() > 0) { <span class="n">{{ messageCount() }}</span> }</button>
+            <button role="tab" class="btab" [attr.aria-selected]="b === 'breaks'" (click)="setBottom('breaks')">{{ t.shell.bottom.breaks }} @if (contradictions() > 0) { <span class="n">{{ contradictions() }}</span> }</button>
+            <button class="x" [attr.aria-label]="t.shell.win.close" (click)="setBottom(null)">×</button>
+          </div>
+          <div class="scroll">
+            @if (b === "jobs") {
+              @if (summary()?.usage; as u) { <av-usage [usage]="u" /> }
+              @if (runningAll().length > 0) { <av-progress [jobs]="runningAll()" [now]="now()" (cancel)="cancelJobs($event)" /> }
+              @for (job of ended(); track job.id) {
+                <div class="line" [class.bad]="job.status === 'failed'"><b>{{ jobLabel(job) }}</b><span class="soft">{{ endText(job) }}</span></div>
+              }
+              @if (runningAll().length === 0 && ended().length === 0) { <p class="hint">{{ t.shell.bottom.noJobs }}</p> }
+            } @else if (b === "msgs") {
+              @for (m of notices(); track $index) {
+                <div class="message" role="alert"><span>{{ m.text }}</span> <button (click)="closeNotice(m)">{{ t.shell.bottom.close }}</button></div>
+              }
+              @if (notices().length > 1) { <p class="small"><button (click)="notices.set([])">{{ t.shell.bottom.closeAll(notices().length) }}</button></p> }
+              @if (held().length > 0) {
+                <av-held [held]="held()" [files]="paths()" (look)="show($event)" (release)="askRelease($event)" (dismiss)="dismissHeld($event)" />
+              }
+              @if (messageCount() === 0) { <p class="hint">{{ t.shell.bottom.noMessages }}</p> }
+            } @else {
+              @if (!overview()) {
+                <p class="hint">{{ t.shell.bottom.noOverview }}</p>
+              } @else {
+                @for (line of layerLead(); track $index) { <p class="hint strong">@if (line.label) { <b>{{ line.label }}.</b> } {{ line.text }}</p> }
+                @if (!overview()!.layers) { <p class="hint">{{ t.shell.bottom.noLayers }}</p> }
+                @for (br of breaks(); track $index) {
+                  <div class="line link" (click)="show({ path: br.from, line: br.line })">
+                    <span class="tag fact">{{ t.shell.tags.fact }}</span><b>{{ t.shell.bottom.uses(br.fromLayer, br.toLayer) }}</b>
+                    <span class="mono">{{ br.from }}:{{ br.line }}</span><span class="soft">{{ t.shell.bottom.importOf(br.to) }}</span>
+                    @if (breakItem(br); as c) { <av-mark [item]="c" (alter)="markContradiction($event)" /> }
+                  </div>
+                }
+                @if (bad().bad > 0) {
+                  <div class="line link" (click)="readOverview()"><span class="tag fact">{{ t.shell.tags.fact }}</span><b>{{ t.shell.bottom.places }}</b>
+                    <span>{{ t.shell.bottom.badPlaces(bad().bad, bad().total) }}</span><span class="soft">{{ t.shell.bottom.badMeaning }}</span></div>
+                }
+                @for (w of guidanceConflicts(); track w.key) {
+                  <div class="line link" (click)="readOverview()"><span class="tag ai">{{ t.shell.tags.ai }}</span><b>{{ t.shell.bottom.guidance }}</b><span>{{ w.claim ?? w.text }}</span>
+                    <av-mark [item]="w" (alter)="markContradiction($event)" /></div>
+                }
+                @if (markedItems().length) {
+                  <p class="hint strong"><b>{{ t.shell.mark.markedTitle(markedItems().length) }}.</b> {{ t.shell.mark.markedHint }}</p>
+                  @for (m of markedItems(); track m.key) {
+                    <div class="line marked"><span class="tag" [class.fact]="m.byTool" [class.ai]="!m.byTool">{{ m.byTool ? t.shell.tags.fact : t.shell.tags.ai }}</span><span class="soft">{{ m.claim ?? m.text }}</span>
+                      <av-mark [item]="m" (alter)="markContradiction($event)" /></div>
+                  }
+                }
+                @for (line of layerRest(); track $index) { <p class="hint" [class.strong]="line.warn || line.lead">@if (line.label) { <b>{{ line.label }}.</b> } {{ line.text }}</p> }
+                @if (fixesError(); as problem) { <p class="hint strong warn" role="alert">{{ problem }}</p> }
+                @if (fixRunning()) { <p class="hint">{{ t.shell.bottom.fixRunning }}</p> }
+                @else if (fixes()?.open) { <p class="hint"><a avAction class="act" (click)="askFixes()">{{ t.shell.bottom.fixAsk }}</a></p> }
+                @if (fixes()?.result; as r) {
+                  <div class="fixes">
+                    <p class="hint strong"><span class="tag ai">{{ t.shell.tags.ai }}</span> {{ t.shell.bottom.fixHead(r.items.length, fixDate(r.run.at)) }} · {{ runLine(r.run) }}</p>
+                    @if (r.stale) { <p class="hint strong warn">{{ t.shell.bottom.fixStale }}</p> }
+                    @if (r.changed.length > 0) { <p class="hint strong warn">{{ t.shell.bottom.fixChanged(r.changed.join(", ")) }}</p> }
+                    @if (r.context === "unbelegt") { <p class="hint strong warn">{{ t.shell.bottom.fixUnverified }}</p> }
+                    @if (r.context === "veraltet") { <p class="hint strong warn">{{ t.shell.bottom.fixGuidance }}</p> }
+                    @for (group of fixGroups(r); track group.earlier) {
+                      @if (group.earlier) { <p class="hint strong">{{ t.shell.bottom.fixEarlier }}</p> }
+                      @for (item of group.items; track item.id) {
+                        <div class="fix" [class.old]="group.earlier || r.stale || r.changed.length > 0 || r.context !== 'aktuell'">
+                          <div class="what"><b>{{ item.id }}</b> <span class="tag" [class.fact]="item.byTool" [class.ai]="!item.byTool">{{ item.byTool ? t.shell.tags.fact : t.shell.tags.ai }}</span> <span class="soft">{{ item.text }}</span></div>
+                          @if (item.marked; as mark) { <p class="hint"><span class="tag you">{{ t.shell.mark.tag }}</span> {{ mark.reason }} · {{ fixDate(mark.at) }}</p> }
+                          @if (item.instruction; as x) {
+                            <div class="say"><span class="tag ai">{{ t.shell.tags.ai }}</span> <b>{{ t.shell.bottom.fixTask }}.</b> <span class="sel">{{ x.task }}</span>
+                              @if (item.canCopy) { <button type="button" class="mini" (click)="copyFix(item)">{{ copied() === item.id ? t.shell.bottom.fixCopied : t.shell.bottom.fixCopy }}</button> }</div>
+                            @if (x.places.length > 0) {
+                              <div class="places">@for (pl of x.places; track $index) {
+                                <a avAction class="mono place" [class.bad]="!placeFine(pl.status)" [attr.title]="placeFine(pl.status) ? null : t.shell.bottom.fixPlaceBad" (click)="showPlace(pl)"><av-path [path]="pl.path" />:{{ pl.lines }}@if (!placeFine(pl.status)) { ! }</a>
+                              }</div>
+                            }
+                            @if (x.verify) { <div class="say"><b>{{ t.shell.bottom.fixVerify }}.</b> {{ x.verify }}</div> }
+                            @if (x.unsure) { <div class="say"><b>{{ t.shell.bottom.fixUnsure }}.</b> {{ x.unsure }}</div> }
+                          } @else if (item.skipped !== null) {
+                            <div class="say"><span class="tag ai">{{ t.shell.tags.ai }}</span> <b>{{ t.shell.bottom.fixSkipped }}.</b> {{ item.skipped }}</div>
+                          }
+                        </div>
+                      }
+                    }
+                    @if (r.notSent > 0) { <p class="hint strong">{{ t.shell.bottom.fixNotSent(r.notSent) }}</p> }
+                    @if (r.unseen.length > 0) { <p class="hint"><b>{{ t.shell.bottom.fixUnseen }}.</b> {{ r.unseen.join(" · ") }}</p> }
+                  </div>
+                }
+              }
+            }
+          </div>
+        </section>
+      }
+    </div>
+
+    @if (notesVisible() && fileNotePlace(); as place) {
+      <div class="grip" role="separator" aria-orientation="vertical" (pointerdown)="drag($event, 'notes')"></div>
+      <aside class="win right notes" [style.width.px]="layout().notesWidth">
+        <div class="head">
+          <span>{{ t.shell.win.notes }}</span>
+          @if (file(); as f) { <span class="what mono">{{ leaf(f.entry.path) }}</span> }
+          <button class="x" [attr.aria-label]="t.shell.win.close" (click)="toggleNotes()">×</button>
+        </div>
+        <div class="scroll notes-col">
+          <av-notes #fileNotes [notes]="notes()" [place]="place" [save]="saveNote" [addLabel]="t.viewer.noteFile" (jump)="goLine($event)" />
+        </div>
+      </aside>
+    }
+
+    @if (layout().right; as w) {
+      <div class="grip" role="separator" aria-orientation="vertical" (pointerdown)="drag($event, 'right')"></div>
+      <aside class="win right" [style.width.px]="layout().rightWidth">
+        <div class="head">
+          <span>{{ w === "about" ? t.shell.win.about : w === "map" ? t.shell.win.map : reviewView() ? t.shell.win.rule : t.shell.win.follows }}</span>
+          @if (w === "about" && file()) { <span class="what mono">{{ leaf(file()!.entry.path) }}</span> }
+          @if (w === "map" && shownOverview()) { <span class="tag ai">{{ t.shell.tags.ai }}</span> }
+          <button class="x" [attr.aria-label]="t.shell.win.close" (click)="toggle('right', w)">×</button>
+        </div>
+        <div class="scroll">
+          @if (w === "about") {
+            @if (file(); as f) {
+              <av-about [view]="f" [breaks]="fileBreaks()" [busy]="fileRunning()" [review]="reviewView()" (open)="show({ path: $event, line: 1 })" (reveal)="reveal($event)" (take)="changeReview({ takeOver: $event })"
+                [followUpRunning]="followUpRunning()" (askFollowUp)="askFollowUp($event)" (openAt)="show($event)" />
+            } @else { <p class="hint">{{ t.shell.win.noFile }}</p> }
+          } @else if (w === "map") {
+            @if (shownOverview(); as o) { <av-map [overview]="o" [marked]="markedKeys()" (section)="goSection($event)" (open)="show($event)" /> }
+            @else { <p class="hint">{{ t.shell.win.noOverview }}</p> }
+          } @else {
+            @if (reviewView(); as v) { <av-rule [view]="v" [guidance]="guidanceState(summary()?.split)" (point)="openBlocker($event)" /> }
+            @else if (classification(); as c) { <av-follow [view]="c" /> }
+            @else { <av-frame-follow [frame]="s.frame" /> }
+          }
+        </div>
+      </aside>
+    }
+
+    <nav class="stripe right" [attr.aria-label]="t.shell.win.right">
+      <button [attr.aria-pressed]="notesVisible()" [disabled]="fileNotePlace() === null" [title]="fileNotePlace() === null ? t.shell.win.notesNoFile : t.shell.win.notesTitle" (click)="toggleNotes()">{{ t.shell.win.notes }}</button>
+      <button [attr.aria-pressed]="layout().right === 'about'" (click)="toggle('right', 'about')">{{ t.shell.win.about }}</button>
+      <button [attr.aria-pressed]="layout().right === 'map'" (click)="toggle('right', 'map')">{{ t.shell.win.map }}</button>
+      <button [attr.aria-pressed]="layout().right === 'follow'" (click)="toggle('right', 'follow')">{{ t.shell.win.follow }}</button>
+    </nav>
+  </div>
+} @else {
+  <div class="empty">
+    <av-logo class="hero" />
+    @if (reading(); as r) {
+      <h1>{{ t.shell.empty.reading }}</h1>
+      <p class="mono">{{ r }}</p>
+      <p>{{ t.shell.empty.readingNote }}</p>
+      @if (loading()) { <p><button (click)="cancelOther('open')">{{ t.shell.top.cancel }}</button></p> }
+    } @else {
+      <h1>{{ t.shell.empty.title }}</h1>
+      <p>{{ t.shell.empty.note }}</p>
+      <div class="opening">
+        <input class="path" [placeholder]="t.shell.top.pathPlaceholder" [value]="path()"
+          (input)="path.set(value($event))" (keydown.enter)="openProject()" [attr.aria-label]="t.shell.top.pathLabel" />
+        @if (canPick) { <button [disabled]="loading()" (click)="pickProject()">{{ t.shell.top.pick }}</button> }
+        <button class="primary" [disabled]="loading() || path() === ''" (click)="openProject()">{{ loading() ? t.shell.top.reading : t.shell.top.open }}</button>
+      </div>
+    }
+    @for (m of notices(); track $index) { <p class="warn" role="alert">{{ m.text }}</p> }
+    @if (!reading()) {
+      <h2 class="recent">{{ t.shell.top.recent }}</h2>
+      @if (projectsNote(); as note) { <p class="note" role="status">{{ note }}</p> }
+      <av-projects [list]="projectList()" [busy]="projectsBusy() || loading()" (open)="openStored($event)" (exported)="exportProject($event)" (deleted)="deleteProject($event)" />
+    }
+  </div>
+}
+
+<footer class="status">
+  @if (summary(); as s) {
+    <span class="cell info" [title]="s.state">{{ s.state }}</span>
+  }
+  <button class="cell info" [title]="aiLabel()" (click)="showAgents.set(true)">{{ aiLabel() }}</button>
+  @if (quotaLabel(); as text) { <button class="cell info" [class.need]="quotaLow()" [title]="quotaTitle()" (click)="showAgents.set(true)">{{ text }}</button> }
+  @if (usageCell(); as u) { <button class="cell info" [title]="u.title" [attr.aria-pressed]="layout().bottom === 'jobs'" (click)="toggle('bottom', 'jobs')">{{ u.label }}</button> }
+  <span class="fill"></span>
+  @if (summary()) {
+    @if (classification(); as c) { <button class="cell" [attr.aria-pressed]="tab() === 'classify'" [title]="classLabel()" (click)="openClassify()">{{ classShort() }}</button> }
+    @if (reviewView()) { <button class="cell" [attr.aria-pressed]="tab() === 'review'" (click)="openReview(null)">{{ reviewLabel() }}</button> }
+    @if (overview()) { <button class="cell" [class.mark]="contradictions() > 0" [attr.aria-pressed]="layout().bottom === 'breaks'" (click)="toggle('bottom', 'breaks')">{{ t.shell.status.breaks(contradictions()) }}</button> }
+    <button class="cell" [class.need]="notesError() !== null" [attr.aria-pressed]="showNotes()" (click)="showNotes.set(true)">{{ t.shell.status.notes(notesError() !== null ? t.shell.status.unreadable : notes().length + "") }}</button>
+    <button class="cell" [class.need]="messageCount() > 0" [attr.aria-pressed]="layout().bottom === 'msgs'" (click)="toggle('bottom', 'msgs')">{{ t.shell.status.messages(messageCount()) }}</button>
+    <button class="cell" [class.busy]="runningAll().length > 0" [attr.aria-pressed]="layout().bottom === 'jobs'" (click)="toggle('bottom', 'jobs')" role="status">
+      {{ t.shell.status.running(runningAll().length) }}</button>
+  }
+</footer>
+
+@if (showProjects()) {
+  <div class="veil" (click)="showProjects.set(false)">
+    <div class="dialog wide" role="dialog" aria-modal="true" [attr.aria-label]="t.shell.top.recent" (click)="$event.stopPropagation()">
+      <h2 class="recent">{{ t.shell.top.recent }}</h2>
+      @if (projectsNote(); as note) { <p class="note" role="status">{{ note }}</p> }
+      <av-projects [list]="projectList()" [busy]="projectsBusy() || loading()" (open)="openStored($event)" (exported)="exportProject($event)" (deleted)="deleteProject($event)" />
+      <div class="buttons"><button (click)="showProjects.set(false)">{{ t.shell.dialog.close }}</button></div>
+    </div>
+  </div>
+}
+
+@if (planToConfirm(); as confirmation) {
+  <div class="veil" (click)="planToConfirm.set(null)">
+    <div class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="t.start.plan" (click)="$event.stopPropagation()">
+      <h2>{{ t.start.plan }}</h2>
+      <p class="warn">{{ summary()?.plan?.validity === "unbelegt" ? t.start.unverifiedPlan : t.start.stalePlan }}</p>
+      <p>{{ t.start.replaceScope }}</p>
+      <div class="buttons">
+        <button (click)="planToConfirm.set(null)">{{ t.shell.dialog.cancel }}</button>
+        <button (click)="scopeByPlan(confirmation)">{{ t.start.confirmPlan }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showAgents()) {
+  <div class="veil" (click)="showAgents.set(false)">
+    <div class="dialog wide" role="dialog" aria-modal="true" [attr.aria-label]="t.shell.dialog.agents" (click)="$event.stopPropagation()">
+      <av-agents [agents]="agents()" [summary]="summary()" [now]="now()" [searching]="searching()" (chosen)="setChoice($event)" (again)="loadAgents(true)" (stop)="cancelOther('agents')" />
+      <div class="buttons"><button (click)="showAgents.set(false)">{{ t.shell.dialog.close }}</button></div>
+    </div>
+  </div>
+}
+
+<dialog #book class="dialog wide handbook" [attr.aria-label]="t.shell.handbook.title" (close)="showHandbook.set(false)" (click)="closeBackdrop($event)">
+  @if (showHandbook()) {
+    <av-handbook [lang]="lang" [current]="tab() === 'review' ? reviewPoint() : null" [review]="reviewView()" [classification]="classification()" (navigate)="fromHandbook($event)" />
+    <div class="buttons"><button (click)="book.close()">{{ t.shell.dialog.close }}</button></div>
+  }
+</dialog>
+
+@if (showAbout()) {
+  <div class="veil" (click)="showAbout.set(false)">
+    <div class="dialog about" role="dialog" aria-modal="true" [attr.aria-label]="t.shell.aboutApp.title" (click)="$event.stopPropagation()">
+      <av-logo class="hero" />
+      <p class="version">{{ t.shell.aboutApp.version(version) }}</p>
+      <p>{{ t.shell.aboutApp.what }}</p>
+      <p class="soft">{{ t.shell.aboutApp.licence }}</p>
+      <div class="buttons"><button (click)="showAbout.set(false)">{{ t.shell.dialog.close }}</button></div>
+    </div>
+  </div>
+}
+
+@if (showSettings()) {
+  <div class="veil" (click)="showSettings.set(false)">
+    <div class="dialog settings" role="dialog" aria-modal="true" [attr.aria-label]="t.shell.settings.title" (click)="$event.stopPropagation()">
+      <h2>{{ t.shell.settings.title }}</h2>
+      <label class="set">
+        <span class="key">{{ t.common.language }}</span>
+        <select [disabled]="summary() !== null" (change)="setLanguage($event)">
+          @for (l of languages; track l.id) { <option [value]="l.id" [selected]="l.id === lang">{{ l.name }}</option> }
+        </select>
+      </label>
+      <p class="soft">{{ langTitle() }}</p>
+      <label class="set">
+        <span class="key">{{ t.common.scheme }}</span>
+        <select (change)="setScheme(value($event), null)">
+          @for (id of schemes; track id) { <option [value]="id" [selected]="id === theme().scheme">{{ t.common.schemes[id] }}</option> }
+        </select>
+        <select [attr.aria-label]="t.common.modeTitle" (change)="setScheme(null, value($event))">
+          @for (id of modes; track id) { <option [value]="id" [selected]="id === theme().mode">{{ t.common.modes[id] }}</option> }
+        </select>
+      </label>
+      <p class="soft">{{ t.common.schemeTitle }} {{ t.common.modeTitle }}</p>
+      <label class="set">
+        <span class="key">{{ t.runs.settingLabel }}</span>
+        <input type="text" inputmode="numeric" [value]="runLimitText()" [placeholder]="t.runs.limitPlaceholder" (change)="setRunLimit(value($event))" />
+      </label>
+      <p class="soft">{{ t.runs.settingNote }}@if (runLimitSaved()) { {{ " " + t.runs.settingSaved }} }</p>
+      <div class="buttons"><button (click)="showSettings.set(false)">{{ t.shell.dialog.close }}</button></div>
+    </div>
+  </div>
+}
+
+@if (askLang(); as l) {
+  <div class="veil" (click)="askLang.set(null)">
+    <div class="dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <h2>{{ t.shell.lang.askTitle(langName(l)) }}</h2>
+      <ul>@for (line of t.shell.lang.askLines(langName(l)); track $index) { <li>{{ line }}</li> }</ul>
+      <div class="buttons">
+        <button (click)="askLang.set(null)">{{ t.shell.dialog.cancel }}</button>
+        <button class="primary" (click)="confirmLanguage()">{{ t.shell.lang.confirm(langName(l)) }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (ask(); as a) {
+  <div class="veil" (click)="ask.set(null)">
+    <div class="dialog send-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <h2>{{ a.title }}</h2>
+      <av-step-help step="send" />
+      <p class="soft small">{{ t.shell.dialog.tokenHelp }}</p>
+      <ul>@for (l of askLines(); track $index) { <li>{{ l }}</li> }</ul>
+      @if (a.environment?.length && (a.prompt !== "followup" || a.release)) {
+        <strong>{{ t.shell.ask.environmentText }}</strong>
+        @for (point of a.environment; track $index) {
+          <p class="environment-question"><b>{{ point.text }}</b> ({{ point.id }})</p>
+        }
+      }
+      @if (a.prompt; as key) { <p class="prompt-link"><button class="link" (click)="openPrompts(key)">{{ t.shell.dialog.viewPrompt }}</button>{{ t.shell.dialog.promptNote }}</p> }
+      @if (summary(); as s) {
+        @if (!a.release && !a.fixedChoice && askChoice(); as c) {
+          <av-choice class="call-choice" [choice]="c" [models]="s.models" (changed)="askChoice.set($event)" />
+        }
+      }
+      @if (askQuotaWarning(); as text) { <p class="warn">{{ text }}</p> }
+      @if (signedOut(); as hint) { <p class="warn">{{ t.shell.dialog.signedOut }}<code>{{ hint }}</code></p> }
+      @if (sharing().length) {
+        <p class="warn">{{ t.interview.ruleHint }}
+          @for (m of sharing(); track m) { · {{ t.interview.material[m] }} }
+          <button (click)="ask.set(null); openInterview()">{{ t.interview.title }}</button>
+        </p>
+      }
+      @if (askUnavailable()) { <p class="warn">{{ t.shell.dialog.unavailable }}</p> }
+      @if (askTooLarge(); as text) { <p class="warn">{{ text }}</p> }
+      @if (askRun(); as r) {
+        <!-- Several calls under one confirmation: a limit for the run (decision 89). -->
+        <label class="set limit">
+          <span class="key">{{ t.runs.limitLabel }}</span>
+          <input type="text" inputmode="numeric" [value]="askLimit()" [placeholder]="t.runs.limitPlaceholder" (input)="askLimit.set(value($event))" />
+        </label>
+        @for (l of r.lines; track $index) { <p class="soft small">{{ l }}</p> }
+        @if (r.bad; as bad) { <p class="warn">{{ bad }}</p> }
+        <p class="soft small">{{ t.runs.limitNote }}</p>
+      }
+      <div class="buttons">
+        <button (click)="ask.set(null)">{{ t.shell.dialog.cancel }}</button>
+        <button class="primary" [disabled]="environmentHeld() || askUnavailable() || askTooLarge() !== null || (askRun()?.bad ?? null) !== null" (click)="confirm()">{{ a.release ? t.shell.dialog.sendAnyway : t.shell.dialog.send }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (promptShown(); as key) {
+  <div class="veil" (click)="promptShown.set(null)">
+    <div class="dialog wide" role="dialog" aria-modal="true" [attr.aria-label]="t.shell.dialog.prompts" (click)="$event.stopPropagation()">
+      <h2 class="recent">{{ t.shell.dialog.prompts }}</h2>
+      <av-prompts [list]="promptList()" [key]="key" (keyChange)="promptShown.set($event)" />
+      <div class="buttons"><button (click)="promptShown.set(null)">{{ t.shell.dialog.close }}</button></div>
+    </div>
+  </div>
+}
+
+@if (showReport()) {
+  <div class="veil" (click)="showReport.set(false)">
+    <div class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="t.shell.reportDialog.label" (click)="$event.stopPropagation()">
+      @let rd = t.shell.reportDialog;
+      <h2>{{ rd.title }}</h2>
+      <p class="lead">{{ rd.lead }}<b>{{ rd.noVerdict }}</b>{{ rd.yours }}<b>{{ rd.noSource }}</b>{{ rd.quotes }}</p>
+      @if (presented(); as shown) {
+        <av-cycle-select [summary]="shown" [disabled]="reportBusy() || selectingCycle()" (choose)="selectCycle($event)" />
+        @if (shown.history?.error) { <p role="alert">{{ t.cycles.broken }}</p> }
+      }
+      <h3 class="sub">{{ rd.comments }}</h3>
+      @if (commented().length === 0) {
+        <p class="soft">{{ rd.noComments }}</p>
+      } @else {
+        <div class="picks">
+          <button class="link" [disabled]="reportBusy()" (click)="pickAllReportFiles(true)">{{ rd.all }}</button> · <button class="link" [disabled]="reportBusy()" (click)="pickAllReportFiles(false)">{{ rd.none }}</button>
+          <span class="soft">{{ rd.picked(reportFiles().size, commented().length) }}</span>
+        </div>
+        <ul class="filepick">
+          @for (f of commented(); track f.path) {
+            <li><label><input type="checkbox" [disabled]="reportBusy()" [checked]="reportFiles().has(f.path)" (change)="pickReportFile(f.path, checked($event))" />
+              <span class="mono place"><av-path [path]="f.path" /></span>@if (f.explained === "veraltet") { <span class="soft">{{ rd.stale }}</span> }
+              @if (f.explained === "unbelegt") { <span class="soft">{{ t.start.unverified }}</span> }</label></li>
+          }
+        </ul>
+      }
+      @if (reportNote(); as note) { <p class="note" role="status">{{ note }}</p> }
+      <div class="buttons">
+        <button [disabled]="reportBusy()" (click)="showReport.set(false)">{{ t.shell.dialog.close }}</button>
+        <button class="primary" [disabled]="reportBusy() || selectingCycle()" (click)="makeReport()">{{ reportBusy() ? rd.busy : canSavePdf ? rd.savePdf : rd.print }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showNotes()) {
+  <div class="veil" (click)="showNotes.set(false)">
+    <div class="dialog wide" role="dialog" aria-modal="true" [attr.aria-label]="t.shell.notesDialog.title" (click)="$event.stopPropagation()">
+      <h2 class="recent">{{ t.shell.notesDialog.title }}</h2>
+      <div class="notes-list">
+      <p class="lead">{{ t.shell.notesDialog.lead }}</p>
+      @if (notesError(); as e) { <p class="note" role="alert">{{ e }}</p> }
+      @else {
+        <h3 class="sub">{{ t.shell.notesDialog.project }}</h3>
+        <av-notes [notes]="notes()" [place]="{ kind: 'project' }" [save]="saveNote" [addLabel]="t.shell.notesDialog.add" />
+        <!-- The project's group stands above with its own field; known by its notes' place, not by its title. -->
+        @for (g of noteGroups(); track g.title) {
+          @if (g.notes[0]?.anchor.kind !== "project") {
+            <h3 class="sub">{{ g.title }}</h3>
+            @for (n of g.notes; track n.id) {
+              <div class="note-row">
+                <av-notes [notes]="[n]" [place]="notePlace(n)" [save]="saveNote" [showPlace]="true" [titles]="classTitles()" addLabel="" />
+                <button class="link" (click)="goNote(n)">{{ t.shell.notesDialog.view }}</button>
+              </div>
+            }
+          }
+        }
+      }
+      </div>
+      <div class="buttons"><button (click)="showNotes.set(false)">{{ t.shell.dialog.close }}</button></div>
+    </div>
+  </div>
+}
+
+@if (report(); as r) {
+  <div class="print-host"><av-report [data]="r" /></div>
+}
+
+@if (practice()) { <av-practice (close)="practice.set(false); launchPractice.focus()" /> }

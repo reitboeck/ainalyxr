@@ -1,0 +1,490 @@
+<dialog #dialog aria-labelledby="practice-title" [attr.lang]="lang()" closedby="none"
+  (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); !$any($event).repeat && cancel()"
+  (cancel)="$event.preventDefault(); cancel()">
+  @let v = view();
+  <header [inert]="!!question()">
+    <strong id="practice-title">{{ t('practice') }} · Kranich</strong>
+    @if (v) {
+      <b>{{ stageTitle(v.sheet.stage) }} · {{ releases[v.sheet.stage] }}</b>
+      @if (v.at) { <button (click)="openAt(0)">{{ t('readOnly') }} · {{ t('current') }}</button> }
+      @if (v.sheet.end) { <span>{{ t('ended') }}</span> }
+      <small role="status">{{ busy() ? t('busy') : dirty() ? t('drafts') : error() ? '' : t('saved') }}</small>
+    }
+    <span class="space"></span>
+    @if (v) { <button (click)="navigate({op:'list'})">{{ t('attempts') }}</button> }
+    <button (click)="exit()">{{ t('back') }}</button>
+  </header>
+  @if (error() && !question()) {
+    <div role="alert" class="warn">{{ t(error()) }}
+      <button (click)="v ? openAt(0) : navigate({op:'list'})">{{ t('reload') }}</button>
+    </div>
+  }
+  @if (question()) {
+    <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <section><h2 id="confirm-title">{{ t(question()) }}</h2>
+      <button #stay (click)="cancel()">{{ t('cancel') }}</button>
+      <button class="primary" (click)="confirm()">{{ t(question()==='deleteAsk'?'remove':'discardConfirm') }}</button></section>
+    </div>
+  }
+  <fieldset class="shell" [disabled]="busy()" [inert]="!!question()">
+  @if (!v) {
+    <main class="welcome">
+      <div class="eyebrow">{{ t('assignment') }}</div>
+      <h1>{{ t('intro') }}</h1>
+      <p>{{ t('about') }}</p><p>{{ t('storage') }}</p>
+      <div class="row">@for (l of languages; track l) {
+        <button [class.primary]="lang()===l" (click)="send({op:'start',lang:l})">{{ t('start') }} · {{ l==='de'?'Deutsch':'English' }}</button>
+      }</div>
+      @if (attempts().unreadable) { <p class="warn">{{ t('unreadable') }} · {{ attempts().unreadable }}</p> }
+      @if (attempts().list.length) { <h2>{{ t('attempts') }}</h2> }
+      @for (a of attempts().list; track a.id) {
+        <div class="row item"><b>{{ stageTitle(a.stage) }} · {{ a.lang==='de'?'Deutsch':'English' }}</b>
+          <small>{{ t('savedEntries') }} · {{ a.revision }}</small>
+          <details><summary>{{ t('reference') }}</summary>{{ a.stage }} · {{ releases[a.stage] }} · {{ a.id }}</details>
+          @if (a.ended) { {{ t('ended') }} }
+          <span class="space"></span>
+          <button (click)="send({op:'open',id:a.id,at:0})">{{ t('resume') }}</button>
+          <button (click)="remove(a.id,a.revision)">{{ t('remove') }}</button>
+        </div>
+      }
+    </main>
+  } @else {
+    @let s = v.sheet;
+    <nav>
+      @for (id of tabs(); track id) {
+        <button [attr.aria-pressed]="id===tab()" (click)="show(id)">{{ t(id) }}</button>
+      }
+    </nav>
+    <div class="brief">
+      @if (checkpoint(); as h) { <b>{{ t('readOnly') }} · {{ h.name || t('ended') }} · #{{ h.at }}</b> }
+      @else if (s.end) { {{ t('ended') }} <button (click)="show('sheet')">{{ t('openSheet') }}</button> }
+      @else { {{ t(s.stage) }} }
+      @if (origin(); as h) { <button (click)="openAt(h.at)">{{ t('prior') }} · {{ h.name || t('ended') }} · #{{ h.at }}</button> }
+    </div>
+    @if (compare()) {
+      <div class="brief"><button (click)="compare.set('')">← {{ t('return') }}</button> {{ t('compare') }}</div>
+      <main class="split">
+        <article><h2>{{ t('own') }}</h2><ng-container *ngTemplateOutlet="sheet"/></article>
+        <article class="worked">
+          <h2>{{ t('solution') }}</h2>
+          <p>{{ t('compareSource') }} · {{ labels(used()) }}</p>
+          @if (additional().length) { <p class="fact">{{ t('additional') }} · {{ labels(additional()) }}</p> }
+          <av-document [blocks]="worked()"/>
+        </article>
+      </main>
+    } @else {
+      <main class="split">
+        <section class="library">
+          <div class="row picker">
+            <label>{{ t('read') }}
+              <select #pick [value]="card()" (change)="read(pick.value)">
+                @for (c of issued(); track c.id) {
+                  <option [value]="c.id" [selected]="card()===c.id">{{ label(c.id) }} {{ c.claim ? ' · '+t('claim') : '' }}</option>
+                }
+              </select>
+            </label>
+            <label>{{ t('alongside') }}
+              <select #pin [value]="side()" (change)="side.set(pin.value)">
+                <option value="">—</option>
+                @for (id of s.issued; track id) { <option [value]="id" [selected]="side()===id">{{ label(id) }}</option> }
+              </select>
+            </label>
+            @if (s.stage==='K1' && card()==='brief') { <button (click)="read('G1')">{{ t('quick') }}</button> }
+            @else if (s.stage==='K1') { <button (click)="read('brief')">{{ t('brief') }}</button> }
+            @else if (card()!==(s.stage==='X'?'x':s.stage)) {
+              <button (click)="read(s.stage==='X'?'x':s.stage)">{{ t('entry') }}</button>
+            }
+          </div>
+          <details #directory class="directory">
+            <summary>{{ t('references') }}</summary>
+            <div class="index">
+              <strong>{{ stageTitle(s.stage) }} · {{ s.stage }} · {{ releases[s.stage] }}</strong>
+              <small>{{ t('directoryHelp') }}</small>
+              @if (operations(); as ops) {
+                <button (click)="jump(ops.id)"><b>O1</b> {{ t('operationsRefs') }}</button>
+                <button (click)="jump(ops.id)"><b>O3</b> {{ t('stores') }}</button>
+              }
+              @for (claim of [false,true]; track claim) {
+                @if (!claim || hasClaims()) {
+                  <h3>{{ t(claim?'claim':'read') }}</h3>
+                  @for (c of issued(); track c.id) {
+                    @if (c.claim===claim) {
+                      <button (click)="jump(c.id)"><b>{{ ref(c.id) }}</b> {{ label(c.id) }}</button>
+                    }
+                  }
+                }
+              }
+              @if (v.tests.length) {
+                <h3>{{ t('tests') }}</h3>
+                @for (test of v.tests; track test.test) {
+                  <button (click)="jump(test.source,test.test)"><b>{{ test.test }}</b> {{ testName(test.test) }}</button>
+                }
+              }
+            </div>
+          </details>
+          @if (previousDocument(); as previous) {
+            <button class="return" (click)="read(previous.id,previous.top)">← {{ t('readAgain') }} · {{ label(previous.id) }}</button>
+          }
+          <div class="readers" [class.paired]="!!side()">
+          <article #reader tabindex="0" [class.ai]="current()?.claim">
+            <div class="eyebrow">{{ current()?.claim ? t('claim') : t('fact') }} · {{ label(card()) }}</div>
+            @if (current()?.gaps?.length) { <p class="warn">{{ t('old') }}</p> }
+            <av-document [blocks]="blocks()"/>
+          </article>
+          @if (side()) {
+            <article tabindex="0" [class.ai]="otherCard()?.claim">
+              <div class="eyebrow">{{ otherCard()?.claim ? t('claim') : t('fact') }} · {{ label(side()) }}</div>
+              @if (otherCard()?.gaps?.length) { <p class="warn">{{ t('old') }}</p> }
+              <av-document [blocks]="other()"/>
+            </article>
+          }
+          </div>
+        </section>
+        <article #panel tabindex="0" class="tools">
+          <h2>{{ t(tab()) }}</h2>
+          @if (v.at) { <p class="warn">{{ t('readOnly') }}</p> }
+          @switch (tab()) {
+            @case ('ask') {
+              @if (frozen()) { <p>{{ t('noRequests') }}</p> }
+              @else {
+                @if (s.stage==='K1') { <p class="fact">{{ t('askFirst') }} {{ t('firstSteps') }}</p> }
+                @else { <p class="fact">{{ t('stageBasis') }}</p> }
+                <p>{{ t('query') }}</p>
+              }
+              @for (claims of [false,true]; track claims) {
+                <h3>{{ t(claims?'claim':'fact') }}</h3>
+                @for (req of v.requests; track req.id) {
+                  @if (!frozen() && req.claim===claims) {
+                    <div class="item" [class.ai]="claims" [attr.data-request]="req.id">{{ prompt(req.id) }}
+                      @if (req.gaps.length) {
+                        <small>{{ t('missing') }}</small>
+                        @for (need of needs(req.gaps); track $index) { <small>{{ need }}</small> }
+                        @if (needsScope(req.gaps)) { <button (click)="show('scope')">{{ t('scope') }}</button> }
+                      } @else {
+                        <button [disabled]="frozen()" (click)="apply({kind:'issue',id:req.id})">{{ t(claims?'preview':'request') }}</button>
+                      }
+                    </div>
+                  }
+                }
+                <div class="row">@for (c of issued(); track c.id) {
+                  @if (c.claim===claims) {
+                    <button (click)="read(c.id)">{{ label(c.id) }}</button>
+                  }
+                }</div>
+                @if (claims && !frozen()) { <small>{{ t('match') }}</small> }
+              }
+            }
+            @case ('scope') {
+              <fieldset [disabled]="frozen()">
+                <h3>{{ t('roots') }}</h3>
+                <label><input #root type="checkbox" [checked]="checked('scope.root',s.scope.root)" (change)="toggle('scope.root',root.checked)"> {{ label('root') }} · AGENTS.md</label>
+                @if (s.issued.includes('f1')) {
+                  <label><input #annex type="checkbox" [checked]="checked('scope.f1',s.scope.supplement)" (change)="toggle('scope.f1',annex.checked)"> {{ label('f1') }} · AGENTS.{{ v.lang }}.md</label>
+                }
+                <h3>{{ t('files') }}</h3>
+                <button (click)="selectAll()">{{ t('all') }}</button>
+                <div class="row">@for (id of v.files; track id) {
+                  <label><input #file type="checkbox" [checked]="checked('scope.'+id,s.scope.files.includes(id))" (change)="toggle('scope.'+id,file.checked)"> {{ label(id) }}</label>
+                }</div>
+                <small>{{ t('change') }}</small>
+                <button class="primary" (click)="saveScope()">{{ t('apply') }}</button>
+              </fieldset>
+              @if (!frozen()) { <button (click)="show('ask')">{{ t('askScope') }}</button> }
+              @if (s.adopted) { <p class="mine">{{ label(s.adopted.source) }} · {{ s.adopted.reason }}</p> }
+              @for (proposal of ['g','g2']; track proposal) {
+                @if (s.issued.includes(proposal) && s.scope.root && s.scope.supplement) {
+                  <div class="item"><button (click)="read(proposal)">{{ label(proposal) }}</button>
+                    <ng-container *ngTemplateOutlet="inputText;context:{$implicit:'adopt.'+proposal}"/>
+                    <button [disabled]="frozen() || !text('adopt.'+proposal).trim()" (click)="apply({kind:'adopt',source:proposal==='g'?'g':'g2',reason:text('adopt.'+proposal)},'adopt.'+proposal)">{{ t(proposal==='g'?'adoptFirst':'adoptSecond') }}</button>
+                  </div>
+                }
+              }
+              <h3>{{ t('custom') }}</h3>
+              @if (!taskRefs().length) { <p>{{ t('taskHelp') }}</p> }
+              <label>{{ t('ref') }} <select #ref [value]="text('task.ref')" (change)="edit('task.ref',ref.value)"><option value="">—</option>
+                @for (r of taskRefs(); track r) { <option [value]="r">{{ r.startsWith('R7') ? t('sourceLine')+' '+r.slice(3) : r }}</option> }
+              </select></label>
+              <ng-container *ngTemplateOutlet="inputText;context:{$implicit:'task.body',title:'custom'}"/>
+              <button [disabled]="frozen() || !taskRefs().includes(text('task.ref')) || !text('task.body').trim()" (click)="apply({kind:'task',ref:text('task.ref'),question:text('task.body')},'task.')">{{ t('apply') }}</button>
+              @for (task of s.tasks; track $index) { <p>{{ task.question }} · {{ task.ref }} (GD-{{ $index+1 }})</p> }
+            }
+            @case ('plan') {
+              @let saved = s.classification;
+              @if (s.from) { <p>{{ t('restart') }}</p> }
+              <fieldset [disabled]="frozen()">
+              @for (q of v.questions; track q.id) {
+                @let val = text('plan.'+q.id,saved?.answers?.[q.id]);
+                <label class="item"><b>{{ questionName(q.id) }}</b>
+                  @if (q.choices.length) {
+                    <select #answer [value]="val" (change)="edit('plan.'+q.id,answer.value)">
+                      <option value="">{{ t('open') }}</option>
+                      @for (c of q.choices; track c.value) { <option [value]="c.value" [selected]="val===c.value">{{ t(c.label) }}</option> }
+                    </select>
+                  } @else { <input #value maxlength="4000" [value]="val" (input)="edit('plan.'+q.id,value.value)"> }
+                  <small>{{ effect(q.id) }}</small>
+                </label>
+                <details><summary>{{ t('reference') }}</summary>{{ q.title }} @if (q.id.startsWith('S')) { · {{ q.id }} }</details>
+              }
+              <label>{{ t('basis') }}<textarea #basis maxlength="4000" [value]="text('plan.basis',saved?.basis)" (input)="edit('plan.basis',basis.value)"></textarea></label>
+              <button class="primary" [disabled]="!text('plan.basis',saved?.basis).trim()" (click)="savePlan()">{{ t('apply') }}</button>
+              </fieldset>
+              <ng-container *ngTemplateOutlet="catalog"/>
+            }
+            @case ('tests') {
+              @if (s.stage==='X') { <p class="fact">{{ t('givenOnly') }}</p> }
+              <p>{{ t('evidenceTip') }}</p>
+              @for (test of v.tests; track test.test) {
+                @let key = 'rate.'+test.test+'.';
+                @let rating = s.ratings[test.test];
+                <div class="item" [attr.data-test]="test.test">
+                  <button (click)="jump(test.source,test.test)">{{ testName(test.test) }}</button>
+                  <details><summary>{{ t('reference') }}</summary>{{ label(test.source) }} · {{ test.test }}</details>
+                  @if (rating) {
+                    <p class="mine">{{ t('own') }} · {{ t(rating.rating) }} · {{ rating.reason }}<br>{{ labels(rating.files) }}</p>
+                    @if (test.conflict) { <p class="warn">{{ t('ratings') }}</p> }
+                    @if (test.missingFiles.length) { <p class="warn">{{ t('missingFiles') }} · {{ labels(test.missingFiles) }}</p> }
+                    @if (test.foreign) { <p class="warn">{{ t('foreign') }}</p> }
+                  }
+                  <label>{{ t('rate') }} <select #score [value]="text(key+'rating')" (change)="edit(key+'rating',score.value)">
+                    <option value="">—</option>@for (r of ratings; track r) { <option [value]="r" [selected]="r===text(key+'rating')">{{ t(r) }}</option> }
+                  </select></label>
+                  <details>
+                    <summary>{{ t('mapped') }} · {{ selectedFiles(key).length }}</summary>
+                    <button [disabled]="frozen()" (click)="includeAll(key)">{{ t('all') }}</button>
+                    <div class="row">@for (id of v.files; track id) {
+                      <label><input #linked type="checkbox" [disabled]="frozen()" [checked]="checked(key+'file.'+id)" (change)="toggle(key+'file.'+id,linked.checked)"> {{ label(id) }}</label>
+                    }</div>
+                  </details>
+                  @if (text(key+'rating')==='pass' && !selectedFiles(key).length) { <small>{{ t('missing') }} · {{ t('mapped') }}</small> }
+                  <ng-container *ngTemplateOutlet="inputText;context:{$implicit:key+'reason',title:'testNote'}"/>
+                  <button [disabled]="frozen() || (text(key+'rating')==='pass' && !selectedFiles(key).length) || !text(key+'rating') || !text(key+'reason').trim()" (click)="rate(test.test,key)">{{ t('apply') }}</button>
+                </div>
+              }
+              @if (s.stage!=='X' && !frozen()) { <button (click)="show('ask')">{{ t('ask') }}</button> }
+              @if (!frozen()) { <button (click)="show('judge')">{{ t('judge') }}</button> }
+            }
+            @case ('judge') {
+              <p>{{ t('ownOnly') }}</p>
+              @let point = choice('point','deletion');
+              @let key = 'judge.'+point+'.';
+              <label>{{ t('target') }}
+                <select #target [value]="point" (change)="choose('point',target.value)">
+                  @for (id of v.targets; track id) { <option [value]="id" [selected]="id===point">{{ pointName(id) }}</option> }
+                </select>
+              </label>
+              <fieldset [disabled]="frozen()">
+                <h3>{{ t('sources') }}</h3>
+                <div class="row">@for (c of issued(); track c.id) {
+                  @if (!c.gaps.length) {
+                    <label [class.ai]="c.claim"><input #source type="checkbox" [checked]="checked(key+c.id)" (change)="toggle(key+c.id,source.checked)"> {{ label(c.id) }}</label>
+                  }
+                }</div>
+                <label><input #coverage type="checkbox" [checked]="checked(key+'coverage')" (change)="toggle(key+'coverage',coverage.checked)"> {{ t('coverageCheck') }}</label>
+                <div class="row">@for (r of results; track r) {
+                  <label><input type="radio" name="result" [checked]="text(key+'result')===r" (change)="edit(key+'result',r)"> {{ result(r) }}</label>
+                }</div>
+                <ng-container *ngTemplateOutlet="inputText;context:{$implicit:key+'reason'}"/>
+                <button class="primary" [disabled]="!text(key+'result') || !text(key+'reason').trim()" (click)="judge(point,key)">{{ t('assess') }}</button>
+              </fieldset>
+              <button (click)="show('sheet')">{{ t('sheet') }}</button>
+              <h3>{{ t('note') }}</h3>
+              @let subject = choice('subject','question');
+              @let origin = choice('source',card());
+              @let draft = 'note.'+point+'.'+subject+'.'+origin+'.';
+              <label>{{ t('ref') }} <select #link (change)="choose('source',link.value)">
+                @for (id of s.issued; track id) { <option [value]="id" [selected]="origin===id">{{ label(id) }}</option> }
+              </select></label>
+              <label>{{ t('heading') }} <select #type (change)="choose('subject',type.value)">
+                @for (id of subjects; track id) { <option [value]="id" [selected]="subject===id">{{ t(id) }}</option> }
+              </select></label>
+              @if (subject==='finding') {
+                <label>{{ t('path') }}
+                  <select #way [disabled]="frozen()" (change)="edit(draft+'path',way.value)">
+                    <option value="">{{ t('unassigned') }}</option>
+                    @for (id of v.paths; track id) { <option [value]="id" [selected]="text(draft+'path')===id">{{ t(id) }}</option> }
+                  </select>
+                </label>
+                <small>{{ t('pathNote') }}</small>
+              }
+              <ng-container *ngTemplateOutlet="inputText;context:{$implicit:draft,title:subject}"/>
+              <button [disabled]="frozen() || !text(draft).trim()" (click)="saveNote(subject,origin,draft)">{{ t('note') }}</button>
+              @for (n of s.notes; track n.at) {
+                @if (n.subject==='question' && !resolved(n.at)) {
+                  @let q = 'question.'+n.at;
+                  <div class="item"><b>{{ pointName(n.point) }} · {{ n.reason }}</b>
+                    <p>{{ t('ref') }} · {{ label(card()) }}</p>
+                    <ng-container *ngTemplateOutlet="inputText;context:{$implicit:q,title:'reply'}"/>
+                    <button [disabled]="frozen() || !text(q).trim() || current()?.gaps?.length" (click)="apply({kind:'resolve',question:n.at,source:card(),reason:text(q)},q)">{{ t('reply') }}</button>
+                  </div>
+                }
+              }
+              @if (v.prior; as prior) {
+                <h3>{{ t('prior') }} · {{ stageTitle(prior.stage) }}</h3>
+                <small>{{ t('rule') }}</small>
+                @if (v.prior && !hasFindings()) { <p>{{ t('noFindings') }}</p> }
+                @for (n of prior.notes; track n.at) {
+                  @if (n.subject==='finding') {
+                    @let fix = 'fix.'+n.at+'.';
+                    <div class="item"><b>B{{ n.at }} · {{ pointName(n.point) }}</b> · {{ label(n.source) }} · {{ n.reason }}
+                      <p>{{ t(n.path || 'unassigned') }}</p>
+                      @for (a of samePoint(n.point); track a.at) {
+                        @let linkKey = 'link.'+n.at+'.'+a.at+'.';
+                        <p>B{{ a.at }} · {{ a.reason }}</p>
+                        <ng-container *ngTemplateOutlet="inputText;context:{$implicit:linkKey}"/>
+                        <button [disabled]="frozen() || !text(linkKey).trim()" (click)="apply({kind:'link',previous:n.at,current:a.at,reason:text(linkKey)},linkKey)">{{ t('link') }}</button>
+                      }
+                      <label>{{ t('tests') }} <select #proof (change)="edit(fix+'test',proof.value)">
+                        <option value="">—</option>
+                        @for (test of matchingPoint(n.point); track test.test) { <option [value]="test.test" [selected]="text(fix+'test')===test.test">{{ testName(test.test) }}</option> }
+                      </select></label>
+                      <ng-container *ngTemplateOutlet="inputText;context:{$implicit:fix+'reason',title:'fixNote'}"/>
+                      <button [disabled]="frozen() || !s.scope.root || !s.scope.supplement || !s.issued.includes(s.stage==='K2'?'b2':'b3') || !mayAssessFix(n.point,text(fix+'test')) || !text(fix+'reason').trim()" (click)="saveFix(n.at,fix)">{{ t('saveFix') }}</button>
+                    </div>
+                  }
+                }
+              }
+            }
+            @case ('sheet') { <ng-container *ngTemplateOutlet="sheet"/> }
+            @case ('next') {
+              @if (!frozen()) { <p>{{ t(s.stage==='X'?'endX':s.stage==='K1'?'nextTip':s.stage==='K2'?'nextUpdate':'nextReply') }} {{ t('saveTip') }}</p> }
+              @if (!frozen()) {
+                <label>{{ t('name') }} <input #name maxlength="120" [value]="text('name')" (input)="edit('name',name.value)"></label>
+                <button class="primary" [disabled]="!text('name').trim()" (click)="apply({kind:'snapshot',name:text('name')},'name')">{{ t('save') }}</button>
+                @if (s.stage!=='K1' && anchors()?.length) {
+                  <ng-container *ngTemplateOutlet="inputText;context:{$implicit:'end'}"/>
+                  <button [disabled]="!text('end').trim()" (click)="end({kind:'finish',reason:text('end')})">{{ t('finish') }}</button>
+                }
+              }
+              @if (!v.at && anchors()?.length && (s.stage==='K1' || (s.stage==='K2' && s.end))) {
+                <h3>{{ t('baseline') }}</h3>
+                <p>{{ t('handover') }}</p>
+                @for (h of anchors(); track h.at) {
+                  <div class="item">{{ h.name }} · #{{ h.at }}
+                    <button (click)="end({kind:'advance',snapshot:h.at})">{{ t('advance') }} · {{ stageTitle(s.stage==='K1'?'K2':'K3') }}</button>
+                  </div>
+                }
+              }
+              @if (!v.at && s.stage==='K3' && s.end) {
+                <p>{{ t('counterIntro') }}</p>
+                <button class="primary" (click)="navigate({op:'counter',id:v.id,revision:v.revision})">{{ t('counter') }}</button>
+              }
+              <h3>{{ t('history') }}</h3>
+              @for (h of v.snapshots; track h.at) {
+                <div class="item"><button (click)="openAt(h.at)">{{ stageTitle(h.stage) }} · {{ h.name || t('ended') }} · #{{ h.at }}</button></div>
+              }
+              @if (v.at) { <button (click)="openAt(0)">{{ t('current') }}</button> }
+            }
+            @case ('help') {
+              <button (click)="show(previousTab())">← {{ t('return') }}</button>
+              <small>{{ t('storage') }}</small>
+              @if (v.at) { <p>{{ t('laterHelp') }}</p> }
+              @for (h of v.hints; track h.id) {
+                <div class="item">
+                  <b>{{ h.title }}</b>
+                  <details><summary>{{ t('thought') }}</summary>{{ h.thought }}</details>
+                  <details><summary>{{ t('method') }}</summary>{{ h.method }}</details>
+                  @if (h.missing) {
+                    <details><summary>{{ t('location') }}</summary>{{ prompt(h.missing) }} @if (!frozen()) { <button (click)="show('ask')">{{ t('ask') }}</button> }</details>
+                  } @else if (h.location) {
+                    <details [open]="choice('hint')===h.id"><summary>{{ t('location') }} · {{ t('seen') }}</summary>{{ h.location }}</details>
+                  } @else {
+                    <button (click)="choose('hint',h.id);openHelp('location',h.id)">{{ t('location') }}</button>
+                  }
+                </div>
+              }
+              <h3>{{ t('solution') }}</h3>
+              <p>{{ t('compareHelp') }}</p>
+              @for (id of v.solutions; track id) {
+                <button (click)="solution(id)">{{ label(id) }} @if (v.opened.includes(id)) { · {{ t('seen') }} }</button>
+              }
+            }
+          }
+          @if (!frozen()) {
+            <ng-container *ngTemplateOutlet="inputText;context:{$implicit:'private',title:'private'}"/>
+            @if (text('private')) { <button (click)="clear('private')">{{ t('draftDelete') }}</button> }
+          }
+        </article>
+      </main>
+    }
+  }
+  </fieldset>
+</dialog>
+<ng-template #inputText let-key let-title="title">
+  <label>{{ t(title || 'reason') }}<textarea #field maxlength="4000" [disabled]="frozen()" [value]="text(key)" (input)="edit(key,field.value)"></textarea></label>
+</ng-template>
+<ng-template #catalog>
+  @if (view(); as data) {
+    @if (data.plan.length) { <h3>{{ t('catalog') }} · {{ t('mandatory') }} {{ mandatory() }}</h3> }
+    @else { <h3>{{ t('planMissing') }}</h3> }
+    @if (!data.plan.length) { <p>{{ t('incomplete') }}</p> }
+    @for (p of data.plan; track p.id) {
+      <div class="item"><b>{{ pointName(p.id) }}</b>
+        <details><summary>{{ t('reference') }}</summary>{{ p.id }} · {{ p.text }} · {{ p.when }}</details>
+        <small>{{ t(!p.applies?'outside':p.must?'mandatory':'optional') }} @if (p.applies) { · {{ pointStatus(p.id) }} }</small>
+      </div>
+    }
+  }
+</ng-template>
+<ng-template #sheet>
+  @if (view(); as data) {
+    @let work = data.sheet;
+    <p class="warn">{{ t(work.stage==='X'?'xLimit':'limit') }}</p>
+    @if (work.end) { <p class="mine">{{ t('ended') }} · {{ work.end }}</p> }
+    @for (a of work.assessments; track a.at; let i=$index) {
+      <div class="item">
+        <b>{{ pointName(a.point) }} · {{ result(a.result) }}</b> · #{{ a.at }}
+        <p class="mine">{{ a.reason }}</p><small>{{ t('sources') }} {{ labels(a.sources) || '—' }}</small>
+        <b>{{ t('onRecord') }}</b>
+        @if (a.originalGaps.length) {
+          <p [class.warn]="a.result==='yes'">
+            {{ t(a.result==='yes'?'notEnough':'forMet') }} · {{ gapLabels(a.originalGaps) }}
+          </p>
+        } @else { <p class="fact">{{ t('supported') }}</p> }
+        @if (a.stale) {
+          <div class="warn"><b>{{ t('since') }}</b>
+            <p>{{ t('old') }}</p>
+            @if (data.gaps[i]; as gaps) {
+              @if (gaps.length) { {{ t('forMet') }} · {{ gapLabels(gaps) }} }
+              @else { {{ t('supported') }} }
+            }
+          </div>
+        }
+      </div>
+    }
+    @for (n of work.notes; track n.at) {
+      <p class="mine"><b>{{ pointName(n.point) }} · {{ t(n.subject) }} {{ n.subject==='finding'?'B'+n.at:'#'+n.at }} · {{ label(n.source) }} @if (n.path) { · {{ t(n.path) }} }</b><br>{{ n.reason }}</p>
+    }
+    @for (resolution of work.resolutions; track resolution.question) {
+      <p class="mine">{{ t('reply') }} #{{ resolution.question }} · {{ label(resolution.source) }} · {{ resolution.reason }}</p>
+    }
+    @for (link of work.links; track link.current) { <p>{{ t('related') }} · B{{ link.previous }} → B{{ link.current }} · {{ link.reason }}</p> }
+    @for (fix of work.fixes; track $index) {
+      <div class="mine"><b>{{ t(fix.issues.length || fix.stale ? 'proposedFix' : 'fix') }} · B{{ fix.finding }} · {{ testName(fix.test) }}</b>
+        <p>{{ fix.reason }}</p>
+        @if (fix.stale) { <p>{{ t('old') }}</p> }
+        @if (fix.issues.length) { <p class="warn">{{ gapLabels(fix.issues) }}</p> }
+      </div>
+    }
+    <h3>{{ t('tests') }}</h3>
+    @for (test of data.tests; track test.test) {
+      @let r = work.ratings[test.test];
+      <p [class.warn]="test.conflict || test.missingFiles.length">{{ testName(test.test) }} · {{ r ? t('own')+' · '+t(r.rating) : t('open') }} {{ r?.reason }} @if (r) { · {{ labels(r.files) }} }
+        @if (test.conflict) { · {{ t('ratings') }} }
+        @if (test.missingFiles.length) { · {{ t('missingFiles') }} · {{ labels(test.missingFiles) }} }
+      </p>
+    }
+    @if (work.adopted) {
+      <h3>{{ t('criteria') }}</h3>
+      @for (id of data.targets; track id) {
+        @if (id.startsWith('R7 ') || id==='G') { <p>{{ pointName(id) }} · {{ id }} · {{ pointStatus(id) }}</p> }
+      }
+    }
+    @if (work.stage!=='X') {
+    <h3>{{ t('sn3') }} · {{ t('open') }}</h3>
+    <h3>{{ pointName('GD0') }} · {{ work.adopted ? label(work.adopted.source) : t('open') }}</h3>
+    @if (work.adopted) { <p>{{ work.adopted.reason }}</p> }
+    @for (task of work.tasks; track $index) { <p>{{ task.question }} · {{ task.ref }} (GD-{{ $index+1 }}) · {{ pointStatus('GD-'+($index+1)) }}</p> }
+    <ng-container *ngTemplateOutlet="catalog"/>
+    }
+  }
+</ng-template>

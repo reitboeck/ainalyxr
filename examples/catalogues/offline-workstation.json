@@ -1,0 +1,18 @@
+{
+  "ainalyxr_katalog": 1,
+  "name": "Example: workstation without internet",
+  "fassung": "1",
+  "betreiber": "Example team",
+  "beschreibung": "Invented example. Windows workstations without a connection to the internet. Programs are installed from a fixed package set.",
+  "pflicht": [
+    { "punkt": "SC2", "grund": "Installation uses a fixed package set; an open version range cannot be resolved there." },
+    { "punkt": "RE5", "grund": "The machines are switched off at night. Whatever does not close cleanly on shutdown loses data." }
+  ],
+  "punkte": [
+    { "id": "EN1", "text": "No outgoing connections", "pflicht": true, "regel": { "verboten": "Netz" } },
+    { "id": "EN2", "text": "Starts no other programs", "pflicht": true, "regel": { "verboten": "Programme" } },
+    { "id": "EN3", "text": "Only approved packages", "pflicht": true, "regel": { "erlaubte_pakete": ["openpyxl", "pywin32"] } },
+    { "id": "EN4", "text": "Runs without administrator rights", "pflicht": true },
+    { "id": "EN5", "text": "Writes only below the user profile", "pflicht": false, "regel": { "zeigen": "Schreiben" } }
+  ]
+}

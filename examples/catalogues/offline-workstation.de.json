@@ -1,0 +1,18 @@
+{
+  "ainalyxr_katalog": 1,
+  "name": "Beispiel: Arbeitsplatz ohne Internet",
+  "fassung": "1",
+  "betreiber": "Beispielbetrieb",
+  "beschreibung": "Erfundenes Beispiel. Arbeitsplatzrechner unter Windows ohne Verbindung ins Internet. Programme werden aus einem festen Paketstand installiert.",
+  "pflicht": [
+    { "punkt": "SC2", "grund": "Installiert wird aus einem festen Paketstand; eine offene Versionsangabe lässt sich dort nicht auflösen." },
+    { "punkt": "RE5", "grund": "Die Rechner werden nachts abgeschaltet. Was beim Beenden nicht sauber schließt, verliert Daten." }
+  ],
+  "punkte": [
+    { "id": "EN1", "text": "Keine ausgehenden Verbindungen", "pflicht": true, "regel": { "verboten": "Netz" } },
+    { "id": "EN2", "text": "Startet keine fremden Programme", "pflicht": true, "regel": { "verboten": "Programme" } },
+    { "id": "EN3", "text": "Nur freigegebene Pakete", "pflicht": true, "regel": { "erlaubte_pakete": ["openpyxl", "pywin32"] } },
+    { "id": "EN4", "text": "Läuft ohne Administratorrechte", "pflicht": true },
+    { "id": "EN5", "text": "Schreibt nur unter dem Benutzerprofil", "pflicht": false, "regel": { "zeigen": "Schreiben" } }
+  ]
+}

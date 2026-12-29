@@ -1,0 +1,87 @@
+@let e = edit();
+@if (!e) {
+  <h3>{{ t.title }} @if (focus()) { · {{ pointName(focus()!) }} }</h3>
+  <p>{{ t.intro }}</p>
+  @if (fixed()) { <button type="button" class="new-report" (click)="begin.emit({kind:'test'})">{{ t.add }}</button> }
+  @for (item of reports(); track item.report.id) {
+    @let report = item.report;
+    <article>
+      <b>{{ names.report }} · v{{ report.version }}</b>
+      <details><summary>{{ names.details }}</summary>{{ report.id }}</details>
+      <p>{{ t.source }} · {{ report.source }}<br>{{ t.state }} · {{ report.state }}</p>
+      @if (fixed()) {
+        <button type="button" class="attach" (click)="begin.emit({kind:'result',report})">{{ t.attach }}</button>
+        <button type="button" (click)="begin.emit({kind:'test',report})">{{ t.edit }}</button>
+      }
+      @for (row of item.rows; track row.result.id) {
+        @let r = row.result;
+        <article>
+          <b>{{ pointName(r.target) }} · {{ names.result }} v{{ r.version }}</b>
+          · {{ y.outcome[r.outcome] }} · {{ r.sufficient ? y.sufficient : y.insufficient }}
+          <details><summary>{{ names.details }}</summary>{{ names.result }} · {{ r.id }} v{{ r.version }} · {{ names.report }} · {{ r.test.id }} v{{ r.test.version }}</details>
+          @if (r.gaps.length) { <p class="note">{{ t.gaps }} · {{ r.gaps.length }}</p> }
+          @if (row.status?.issue; as issue) { <p class="note">{{ t.issue[issue] }}</p> }
+          <p>{{ t.area }} · {{ r.area }}<br>{{ t.result }} · {{ r.result }}<br>{{ t.limits }} · {{ r.limits }}</p>
+          <details><summary>{{ r.all ? t.all : t.files }}</summary>
+            @for (path of row.paths; track path) { <p>{{ path }}</p> }
+          </details>
+          @if (fixed()) {
+            @if (row.status) { <button type="button" (click)="begin.emit({kind:'result', report, previous:r})">{{ t.replace }}</button> }
+            <button type="button" (click)="begin.emit({kind:'retire', previous:r})">{{ t.retire }}</button>
+          }
+        </article>
+      }
+    </article>
+  }
+  @for (removed of details().tests?.retired; track removed.id) {
+    <p>{{ pointName(removed.target) }} · {{ removed.id }} v{{ removed.version }} · {{ t.reason }} · {{ removed.reason }}</p>
+  }
+} @else {
+  <p>{{ t.private }}</p>
+  @if (e.kind === "test") {
+    <h3>{{ e.report ? t.edit : t.add }}</h3>
+    @if (e.report) { <p class="note">{{ t.shared }} {{ t.impact }}</p> }
+    <label>{{ t.source }}<input required maxlength="4000" name="source" [value]="e.report?.source ?? ''"></label>
+    <label>{{ t.state }}<input required maxlength="4000" name="state" [value]="e.report?.state ?? ''"></label>
+  } @else if (e.kind === "retire") {
+    <h3>{{ t.retire }} · {{ pointName(e.previous.target) }} · {{ e.previous.id }} v{{ e.previous.version }}</h3>
+    <p>{{ e.previous.result }}</p><p class="note">{{ t.retireHint }} {{ t.impact }}</p>
+    <label>{{ t.reason }}<textarea required maxlength="4000" name="reason"></textarea></label>
+  } @else {
+    @let old = e.previous;
+    <h3>{{ old ? t.replace : t.attach }} · {{ names.report }} v{{ e.report.version }}</h3>
+    <p>{{ e.report.source }} · {{ e.report.state }}</p>
+    @if (old) { <p class="note">{{ t.change }} {{ t.impact }}</p> }
+    <label>{{ t.target }}<select name="target" required [disabled]="!!old" (change)="selected.set($any($event.target).value)">
+      <option value="">{{ t.choose }}</option>
+      @for (p of points(); track p.id) { <option [value]="p.id" [selected]="p.id === (old?.target ?? focus())">{{ pointName(p.id) }}</option> }
+    </select></label>
+    @if (chosen(); as p) {
+      <p>{{ p.met }}</p>
+      @if (p.id === "TE3") { <p class="note">{{ t.allTests }}</p> }
+    }
+    <label>{{ t.area }}<textarea name="area" required maxlength="4000" [value]="old?.area ?? ''"></textarea></label>
+    @if (!old && chosen()?.outside; as legacy) {
+      <button type="button" [disabled]="!!actual.value" (click)="copy(legacy.text, actual)">{{ t.legacy }}</button>
+    }
+    <label>{{ t.result }}<textarea #actual name="result" required maxlength="4000" [value]="old?.result ?? ''"></textarea></label>
+    <label>{{ t.limits }}<textarea name="limits" required maxlength="4000" [value]="old?.limits ?? ''"></textarea></label>
+    <label>{{ t.scope }}<select name="scope" required (change)="scope.set($any($event.target).value)">
+      <option value="">{{ t.choose }}</option><option value="files">{{ t.files }}</option><option value="all">{{ t.all }}</option>
+    </select></label>
+    @if (scope() === "files") {
+      <div class="files">@for (f of files(); track f.path) {
+        <label class="option"><input type="checkbox" name="files" [value]="f.path"> {{ f.path }}</label>
+      }</div>
+    }
+    <label class="option"><input type="checkbox" required name="matched"> {{ t.matched }}</label>
+    <label>{{ t.outcome }}<select required name="outcome" (change)="outcome.set($any($event.target).value)">
+      <option value="">{{ t.choose }}</option>
+      @for (o of outcomes; track o) { <option [value]="o">{{ y.outcome[o] }}</option> }
+    </select></label>
+    <label>{{ t.sufficient }}<select name="sufficient" required>
+      <option value="">{{ t.choose }}</option><option value="yes" [disabled]="outcome() !== 'passed'">{{ y.sufficient }}</option>
+      <option value="no">{{ y.insufficient }}</option>
+    </select></label>
+  }
+}

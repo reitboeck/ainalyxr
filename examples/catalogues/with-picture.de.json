@@ -1,0 +1,35 @@
+{
+  "ainalyxr_katalog": 2,
+  "name": "Beispiel: Standort Lager",
+  "fassung": "1",
+  "betreiber": "Beispielbetrieb",
+  "beschreibung": "Erfundenes Beispiel. Ein Standort mit DMZ und Intranet. Nach außen geht nur der Proxy; die Anwendungen stehen im Intranet.",
+  "umgebung": {
+    "zonen": ["Internet", "DMZ", "Intranet"],
+    "knoten": [
+      { "id": "lieferant", "zone": "Internet", "name": "Lieferantenportal", "art": "Fremder Dienst", "fremd": true, "namen": ["portal.lieferant.example"],
+        "dienste": [{ "id": "portal-https", "name": "Bestellschnittstelle", "protokoll": "HTTPS", "port": 443 }] },
+      { "id": "proxy", "zone": "DMZ", "name": "Proxy", "art": "Server", "namen": ["proxy.lager.example"],
+        "dienste": [{ "id": "proxy-http", "name": "Web-Proxy", "protokoll": "HTTP-Proxy", "port": 3128 }] },
+      { "id": "mail", "zone": "DMZ", "name": "Mailrelay", "art": "Server", "namen": ["mail.lager.example"],
+        "dienste": [{ "id": "mail-smtp", "name": "Postausgang", "protokoll": "SMTP", "port": 25 }] },
+      { "id": "app", "zone": "Intranet", "name": "Anwendungsserver", "art": "Server", "namen": ["app.lager.example"],
+        "dienste": [{ "id": "app-https", "name": "Lagerbuch", "protokoll": "HTTPS", "port": 8443 }] },
+      { "id": "db", "zone": "Intranet", "name": "Datenbankserver", "art": "Server", "namen": ["db.lager.example"],
+        "dienste": [{ "id": "db-pg", "name": "Lagerdatenbank", "protokoll": "PostgreSQL", "port": 5432 }] },
+      { "id": "plaetze", "zone": "Intranet", "name": "Arbeitsplätze Lager", "art": "Arbeitsplatz", "dienste": [] }
+    ],
+    "wege": [
+      { "von": "app", "nach": "db-pg" },
+      { "von": "app", "nach": "mail-smtp" },
+      { "von": "app", "nach": "proxy-http" },
+      { "von": "proxy", "nach": "portal-https" },
+      { "von": "plaetze", "nach": "app-https" }
+    ]
+  },
+  "punkte": [
+    { "id": "EN1", "text": "Verbindungen hinaus nur auf Wegen, die im Bild stehen", "pflicht": true, "regel": { "wege": "hinaus" } },
+    { "id": "EN2", "text": "Nimmt Verbindungen nur als eingezeichneter Dienst an", "pflicht": true, "regel": { "wege": "herein" } },
+    { "id": "EN3", "text": "Läuft ohne Administratorrechte", "pflicht": false }
+  ]
+}

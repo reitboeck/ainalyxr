@@ -1,0 +1,36 @@
+/** English texts on follow-up questions to a comment or a finding (decision 91); typed by the German ones. */
+import type { followups as de } from "../de/followups.js";
+
+export const followups: typeof de = {
+  title: "Follow-up questions",
+  whole: "Comment as a whole",
+  section: (first, last, title) => `Section at line${first === last ? ` ${first}` : `s ${first}–${last}`}: ${title}`,
+  hint: (line, n) => (line === null ? `Hint ${n}` : `Hint at line ${line}`),
+  where: "About",
+  placeholder: "Your question in your own words",
+  ask: "Ask a follow-up question …",
+  left: (n) => `${n} characters left`,
+  running: "A follow-up question at this place is running.",
+  question: "Your question",
+  answer: "Answer",
+  at: (date, run) => `${date} · ${run}`,
+  unseen: (list) => `Not seen: ${list}`,
+  noPlaces: "The answer names no cited place.",
+  stale: (files) => `Changed since: ${files}. The answer refers to the earlier state.`,
+  earlier: "Asked at an earlier comment of this file.",
+  note: "An answer is a statement of an AI. It changes neither the comment nor the finding nor a verdict.",
+  count: (n) => (n === 1 ? "1 follow-up question" : `${n} follow-up questions`),
+  commentStale: "Follow-up questions go only to a current comment. Have the file commented anew.",
+  findingStale: "A cited file has changed or its original state cannot be verified. Ask the check point anew first.",
+  unreadable: (message) => `Follow-up questions are not shown: ${message}`,
+  askTitle: (where) => `Follow-up question: ${where}`,
+  askAbout: "The question is about this statement of an AI:",
+  askQuestion: (q) => `Your question: "${q}"`,
+  askFiles: (files, to) => `Along with it go to ${to}, uncut with line numbers: ${files}.`,
+  askNoFiles: (to) => `No file goes to ${to}, only the statement and your question.`,
+  askHistory: (n, omitted) =>
+    n === 0 ? "There are no earlier follow-up questions at this place." : `${n === 1 ? "One earlier follow-up question" : `${n} earlier follow-up questions`} at this place ${n === 1 ? "goes" : "go"} along with ${n === 1 ? "its answer" : "their answers"}${omitted > 0 ? `; ${omitted} older ones do not` : ""}.`,
+  askNotes: "Your notes do not go along. The answer is a statement of an AI; its cited places are checked.",
+  findingWhere: (n) => `finding B${n}`,
+  commentWhere: (path, part) => `${part}, ${path}`,
+};

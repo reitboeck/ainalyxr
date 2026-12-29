@@ -1,0 +1,153 @@
+<h2>{{ t.title }}</h2>
+<av-step-help step="follow" />
+@if (summary().history; as h) {
+  <fieldset [disabled]="saving()">
+    @if (summary().cycle; as c) {
+      <p class="active"><b>{{ t.active }}</b></p>
+      <p>{{ t.reference }} · {{ reference(c.active.reference) }}</p>
+      <h3>{{ t.findings }} ({{ c.findings.length }})</h3>
+      @for (row of c.findings.slice(0, limit()); track row.finding.id) {
+        @let f = row.finding;
+        <article>
+          <div class="row">
+            <b>B{{ f.n }} · {{ pointRef(f.point) }}</b>
+            {{ row.candidates.length ? t.pending : row.previous ? t.previous : t.fresh }}
+            @if (!row.live) { <small>{{ t.historical }}</small> }
+            @if (row.applicable) { <button (click)="point.emit(f.point)">{{ t.point }}</button> }
+            @else { <span class="warn">{{ t.unknown }}</span> }
+          </div>
+          @if (row.recurrence; as recurrence) { <p class="warn">{{ t[recurrence] }}</p> }
+          @if (row.continued) { <p class="warn">{{ t.continued }}</p> }
+          @if (row.notRepeated.length) { <p class="soft">{{ t.ai }} · {{ t.none }} · {{ row.notRepeated.join(", ") }}</p> }
+          @if (row.checked) { <p><b>{{ t.checked }}</b> · {{ t.checkNote }}</p> }
+          @if (row.checkStale) { <p class="warn">{{ t.staleCheck }}</p> }
+          @if (row.fixed !== null) {
+            <p><b>{{ row.fixed ? t.fixed : t.stale }}</b>
+              @if (repairOf(f.id); as r) { · {{ r.reason }} · {{ proof(r.proof) }} }
+            </p>
+          }
+          @if (row.candidates.length) {
+            <label>{{ t.pending }}
+              <select #old (change)="choose(f.id, old.value)">
+                @for (id of row.candidates; track id) { <option [value]="id">B{{ observations().get(id)?.finding?.n }}</option> }
+              </select>
+            </label>
+          }
+          <div class="pair">
+            @if (selected(row); as other) {
+              <ng-container *ngTemplateOutlet="claim; context: { $implicit: other.finding }" />
+            }
+            <ng-container *ngTemplateOutlet="claim; context: { $implicit: f }" />
+          </div>
+          <!-- Discard unsubmitted evidence on a change of project, basis or revision. -->
+          @for (version of [key(h)]; track version) {
+            @if (selected(row); as other) {
+              <div class="row">
+                <button (click)="action.emit({kind:'link', observation:f.id, target:other.finding.id})">{{ t.link }} · B{{ other.finding.n }}</button>
+                <button (click)="action.emit({kind:'link', observation:f.id, target:null})">{{ t.separate }}</button>
+              </div>
+              <p class="soft">{{ t.defer }}</p>
+            }
+            @if (row.link; as link) {
+              <details>
+                <summary>{{ link.target ? t.linked + ' · B' + (observations().get(link.target)?.finding?.n ?? '?') : t.separateDone }}</summary>
+                <label>{{ t.reason }}<input #undo maxlength="1000" /></label>
+                <button (click)="action.emit({kind:'unlink', observation:f.id, reason:undo.value})">{{ t.undo }}</button>
+              </details>
+            }
+            @if (row.canCheck && !row.checked) {
+              <details class="manual">
+                <summary>{{ t.check }}</summary>
+                <label>{{ t.area }}<input #area maxlength="1000" /></label>
+                <label>{{ t.limits }}<input #limits maxlength="1000" /></label>
+                <p class="soft">{{ t.checkNote }}</p>
+                <button (click)="action.emit({kind:'check', finding:f.id, area:area.value, limits:limits.value})">{{ t.checked }}</button>
+              </details>
+            }
+            @if (row.live && row.applicable && f.v === "stimmt" && !row.fixed) {
+              <details class="repair">
+                <summary>{{ t.repair }}</summary>
+                <p class="soft">{{ t.caution }}</p>
+                <label>{{ t.reason }}<input #why maxlength="1000" /></label>
+                <label>{{ t.proof }}
+                  <select #kind (change)="chooseProof(version + f.id, kind.value)">
+                    <option value="place">{{ t.place }}</option>
+                    @if (f.places.length) { <option value="removed">{{ t.removed }}</option> }
+                    @if (row.tests.length) { <option value="test">{{ tests.title }}</option> }
+                    @if (row.external) { <option value="external">{{ t.external }} · {{ row.external }}</option> }
+                  </select>
+                </label>
+                @switch (proofByRow()[version + f.id]) {
+                  @case ("removed") {
+                    <label>{{ t.file }}<select #removed>@for (p of f.places; track $index) { <option [value]="p.path">{{ p.path }}</option> }</select></label>
+                    <label>{{ t.callers }}<input #callers maxlength="1000" /></label>
+                    <button (click)="repair(f.id, why.value, {kind:'removed', path:removed.value, callers:callers.value})">{{ t.repair }}</button>
+                  }
+                  @case ("test") {
+                    @for (test of row.tests; track test.id) {
+                      <button (click)="repair(f.id, why.value, {kind:'test', id:test.id, version:test.version})">{{ t.repair }} · {{ test.id }} v{{ test.version }}</button>
+                    }
+                  }
+                  @case ("external") {
+                    <button (click)="repair(f.id, why.value, {kind:'external', version:row.external!})">{{ t.repair }}</button>
+                  }
+                  @default {
+                    <label>{{ t.file }}<input #path list="cycle-files" [value]="f.places[0]?.path ?? ''" /></label>
+                    <div class="row">
+                      <label>{{ t.line }}<input #line type="number" min="1" [value]="f.places[0]?.lines?.[0] ?? 1" /></label>
+                      <button (click)="show(path.value, line.valueAsNumber)">{{ t.show }}</button>
+                      <button (click)="repair(f.id, why.value, {kind:'place', path:path.value, line:line.valueAsNumber})">{{ t.repair }}</button>
+                    </div>
+                  }
+                }
+              </details>
+            }
+          }
+        </article>
+      }
+      @if (limit() < c.findings.length) {
+        <button (click)="limit.set(limit() + 40)">{{ t.more }} · {{ limit() }} / {{ c.findings.length }}</button>
+      }
+      <datalist id="cycle-files">@for (file of source(); track file.path) { <option [value]="file.path"></option> }</datalist>
+      <details class="end">
+        <summary>{{ t.end }}</summary>
+        <label>{{ t.reason }}<input #reason maxlength="1000" /></label>
+        <button (click)="action.emit({kind:'end', reason:reason.value})">{{ t.end }}</button>
+      </details>
+    } @else {
+      <p class="soft">{{ t.intro }}</p>
+      <label>{{ t.reference }}
+        <select #ref>@for (s of h.states; track s.id) { <option [value]="s.id">{{ label(s) }}</option> }</select>
+      </label>
+      <button class="begin" (click)="action.emit({kind:'start', reference:ref.value})">{{ t.start }}</button>
+    }
+  </fieldset>
+  @if (summary().cycles?.length) {
+    <details class="log">
+      <summary>{{ t.log }} · {{ t.actionHistory }}</summary>
+      <div class="list">
+        @for (e of summary().cycles; track e.revision) {
+          <article>
+            <small>{{ date(e.at) }} · {{ t.revision }} {{ e.revision }} · {{ e.cycle.id.slice(0, 8) }} · {{ reference(e.cycle.reference) }}</small>
+            <div>@if (e.n) { <b>B{{ e.n }}</b> · }{{ event(e) }}</div>
+            @if (e.outstanding?.length) { <small>{{ t.open }} · {{ e.outstanding.join(", ") }}</small> }
+          </article>
+        }
+      </div>
+    </details>
+  }
+}
+<ng-template #claim let-f>
+  <div class="claim">
+    <small>B{{ f.n }} · {{ f.from ? t.comments : t.ai }} {{ f.group }} · {{ date(f.answerAt) }}</small>
+    <p>{{ f.text }}</p>
+    <av-finding-detail [detail]="f.detail" />
+    @for (p of f.places; track $index) {
+      <div><code>{{ p.path }} {{ p.lines?.join("–") }}</code> · {{ status(p.status) }}</div>
+      <div>{{ p.quote }}</div>
+      <code>{{ f.cited?.[p.path] ?? f.from?.sha256 ?? '?' }}</code>
+    }
+    @if (f.criterion) { <small>{{ t.criterion }} · {{ f.criterion }}</small> }
+    <p>{{ judgement(f.v) }} @if (f.reason) { · {{ f.reason }} }</p>
+  </div>
+</ng-template>

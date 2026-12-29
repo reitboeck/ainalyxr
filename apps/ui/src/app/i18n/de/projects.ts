@@ -1,0 +1,48 @@
+/** German texts of the area "projects". German is the source language: it decides which texts exist. */
+export const projects = {
+  // projects.ts: how a stored project is described in the list
+  opened: (date: string): string => `zuletzt geöffnet am ${date}`,
+  changed: (date: string): string => `zuletzt geändert am ${date}; wann es geöffnet wurde, ist nicht vermerkt`,
+  nothingStored: "noch nichts gespeichert",
+  frameSet: "Einsatz und Risiken festgelegt",
+  framePartly: "Einsatz und Risiken teilweise festgelegt",
+  frameOpen: "Einsatz und Risiken offen",
+  triage: "Prüfumfang",
+  parts: (n: number): string => (n === 1 ? "Projektüberblick eines Teils" : `Projektüberblicke von ${n} Teilen`),
+  overview: "Projektüberblick",
+  classificationSet: "Prüfplan festgelegt",
+  classificationBegun: "Prüfplan in Arbeit",
+  states: (n: number) => n === 1 ? "1 Prüfstand" : `${n} Prüfstände`,
+  cycles: (n: number) => n === 1 ? "1 Folgeprüfung" : `${n} Folgeprüfungen`,
+  active: "Folgeprüfung läuft",
+  archive: (files: string, size: string) => `Export vor Komprimierung · ${files} · ${size}`,
+  noArchive: "Die Prüfung oder ihr Verlauf ist unvollständig oder beschädigt. Export gesperrt.",
+  reviewUnreadable: "Prüfung (Datei nicht lesbar)",
+  verdicts: (n: number): string => (n === 1 ? "1 Urteil" : `${n} Urteile`),
+  decidedMay: "Einsatz erlaubt",
+  decidedMayNot: "Einsatz abgelehnt",
+  comments: (n: number): string => (n === 1 ? "1 Kommentar" : `${n} Kommentare`),
+  notesUnreadable: "Notizen (Datei nicht lesbar)",
+  notes: (n: number): string => (n === 1 ? "1 Notiz" : `${n} Notizen`),
+  bytes: (n: number): string => `${n} Byte`,
+  /** `kb` comes formatted for the language. */
+  kilobytes: (kb: string): string => `${kb} KB`,
+  files: (n: number): string => (n === 1 ? "eine Datei" : `${n} Dateien`),
+  deleteText: (files: string, size: string, state: string): string =>
+    `Gelöscht wird, was ainalyxr zu diesem Projekt gespeichert hat: ${files} (${size}) mit ${state}. ` +
+    "Das lässt sich nicht rückgängig machen. Das Verzeichnis des Projekts und die Kataloge der Zielumgebung bleiben unverändert.",
+  noRoot: (id: string): string => `Ordner ${id} ohne Angabe des Verzeichnisses`,
+  // projects.component.ts
+  empty: "ainalyxr hat noch zu keinem Projekt etwas gespeichert.",
+  current: "geöffnet",
+  gone: "Verzeichnis nicht gefunden",
+  open: "Öffnen",
+  export: "Projektarchiv erstellen …",
+  delete: "Prüfdaten löschen …",
+  exportFirst: "Vorher exportieren",
+  deleteFinally: "Prüfdaten dieses Projekts löschen",
+  keep: "Nicht löschen",
+  listNote: "Ob ein Ergebnis noch zum Projekt passt, zeigt sich nach dem Öffnen.",
+  archiveNote: "Das unverschlüsselte Projekt-ZIP kopiert keine Dateien aus dem geprüften Verzeichnis. Es enthält den Projektpfad und kann Codezitate, frühere KI-Aussagen, Notizen, Testbelege, übernommene Projektangaben und den vollständigen Klärungsverlauf einschließlich zurückgezogener Kurztexte enthalten. Für Sachfragen im Prüfbogen und PDF gelten engere Freigaben. Private Urteilsentwürfe bleiben im Fenster. Prüfe vor der Weitergabe, wer den gesamten Inhalt erhalten darf.",
+  reading: "Die Liste wird gelesen …",
+};

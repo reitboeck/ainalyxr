@@ -1,0 +1,8 @@
+ainalyxr
+Copyright 2026 ainalyxr contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Third-party packages it depends on keep their own licences.
+
+ainalyxr modifies Monaco Editor's ES module domSanitize.js to import the
+separately resolved DOMPurify package in place of its embedded copy.

@@ -1,0 +1,13 @@
+:host { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+header { display: flex; gap: 12px; align-items: center; padding: 5px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.title { flex: 1; min-width: 200px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.crumb { color: var(--soft); font-size: 12.5px; }
+h1 { margin: 0; font-size: 15px; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.actions button { font-size: 12.5px; padding: 3px 10px; }
+button[aria-pressed="true"] { border-color: var(--accent-rule); background: var(--sel); color: var(--ink); }
+.soft { color: var(--soft); font-size: 12.5px; }
+.warn { background: var(--look); border-left: 3px solid var(--look-rule); border-radius: 0 8px 8px 0; padding: 7px 12px; }
+.editor { flex: 1; min-height: 120px; }
+.measure { position: absolute; visibility: hidden; left: -9999px; top: 0; }
+.actions button.note-btn { border-color: var(--note-rule); color: var(--note-edge); }

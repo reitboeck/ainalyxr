@@ -1,0 +1,17 @@
+:host { display: block; overflow-wrap: anywhere; }
+h3 { margin: 8px 0; font-size: 1.1em; }
+h4, p { margin: 5px 0; }
+details { margin: 9px 0; }
+summary { font-weight: 600; cursor: pointer; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0; }
+.stats b { display: block; font-size: 1.25em; }
+.entry { margin: 6px 0; border-top: 1px solid var(--line); padding: 6px 0; }
+.claim { border-left: 3px solid var(--line); padding-left: 9px; margin: 7px 0; }
+.small { font-size: .92em; color: var(--soft); }
+.warn { font-weight: 600; color: var(--look-edge); }
+.paper { --line: #c8cdd5; --soft: #444e5b; --look-edge: #8d3c15; }
+.paper h3, .paper h4 { break-after: avoid; }
+.paper .claim { border-color: var(--ai); }
+.paper .judgement { color: var(--you-ink); }
+.paper .entry, .paper .claim, .stats { break-inside: avoid; }
+.paper .entry { border-top: 1px solid var(--line); }

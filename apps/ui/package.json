@@ -1,0 +1,26 @@
+{
+  "name": "@ainalyxr/ui",
+  "version": "0.1.0-alpha.1",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "ng build ainalyxr-ui --stats-json && node scripts/check-viewer.mjs",
+    "start": "ng serve ainalyxr-ui",
+    "test": "vitest run --fsModuleCachePath ./node_modules/.vitest-cache"
+  },
+  "dependencies": {
+    "@angular/common": "22.1.7",
+    "@angular/core": "22.1.7",
+    "@angular/platform-browser": "22.1.7",
+    "monaco-editor": "0.56.0",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.1.6",
+    "@angular/cli": "22.1.8",
+    "@angular/compiler": "22.1.7",
+    "@angular/compiler-cli": "22.1.7"
+  }
+}

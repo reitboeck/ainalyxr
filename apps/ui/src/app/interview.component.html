@@ -1,0 +1,201 @@
+<dialog #panel aria-labelledby="interview-title" closedby="none"
+  (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); !$any($event).repeat && close()"
+  (cancel)="$event.preventDefault(); close()">
+  <header>
+    <h2 id="interview-title">{{ x.title }}</h2>
+    <button class="leave" type="button" [disabled]="busy()" (click)="close()">{{ x.close }}</button>
+  </header>
+  @if (active()) {
+    @let m = mode();
+    @if (m === "home") {
+      <main>
+        @if (message()) { <p role="status">{{ message() }}</p> }
+        @if (data(); as d) {
+          @if (testFocus) {
+            <av-test-editor [summary]="summary()" [details]="d" [focus]="testFocus" (begin)="editTest($event)" />
+          } @else if (summary().classification?.fixed || d.tests) {
+            <details><summary>{{ t.tests.manage }}</summary>
+              <av-test-editor [summary]="summary()" [details]="d" (begin)="editTest($event)" />
+            </details>
+          }
+        }
+        <p>{{ x.intro }}</p>
+        <div class="actions">
+          <button class="new" [disabled]="busy()" (click)="begin('question')">{{ x.newQuestion }}</button>
+          <button class="restrict" [disabled]="busy()" (click)="begin('restriction')">{{ x.share }}</button>
+        </div>
+        @for (ruleItem of list().restrictions; track ruleItem.id) {
+          <article class="warn">{{ y.state[ruleItem.state] }} · {{ ruleItem.recipient?.provider ?? y.all }} · {{ materialNames(ruleItem.materials) }}
+            @if (data()?.extendedGuidance?.includes(ruleItem.id)) { <p>{{ x.legacyGuidance }}</p> }
+            <p>{{ ruleItem.reason }}</p>
+            <button (click)="begin('lift'); rule = ruleItem">{{ x.lift }}</button>
+          </article>
+        }
+        @if (list().versions.length) {
+          <h3>{{ y.kind.question }}</h3>
+          @for (v of list().versions; track $index) {
+            <article class="question">
+              <strong>{{ v.q.text }}</strong> · v{{ v.q.version }} @if (!v.current) { · {{ x.previous }} }
+              <p>{{ y.occasion }} · {{ v.q.occasion }}<br>{{ y.expertise }} · {{ v.q.expertise }}<br>{{ y.expected }} · {{ v.q.expected }}</p>
+              @for (e of v.effects; track e.target) {
+                <p>{{ detached(e.target) ? e.id : label(e) }} · {{ e.decisive ? y.decisive : y.info }} · <b>{{ y.status[e.status] }}</b></p>
+                @if (detached(e.target)) { <p>{{ x.noProof }}</p> }
+                @else if (e.status === "confirm") {
+                  @if (value(e); as current) { <button class="reconfirm" [attr.data-setting]="e.decisive ? e.id : null" (click)="begin('confirmation', v.q, e)">{{ x.confirm }} · {{ current }}</button> }
+                  @else { <p tabindex="-1" [attr.data-setting]="e.decisive ? e.id : null">{{ x.notYet }}</p> }
+                  <p>{{ x.change }}</p>
+                } @else {
+                  <button class="clarify" [attr.data-setting]="e.decisive ? e.id : null" (click)="begin('clarification', v.q, e)">{{ x.clarify }} · {{ label(e) }}</button>
+                }
+              } @empty { @if (v.current) { <p>{{ x.empty }}</p> } }
+              <p class="muted">{{ v.wording ?? y.hidden }}</p>
+              <div class="actions">
+                @if (v.current) { <button (click)="begin('question', v.q)">{{ x.edit }}</button> }
+                <button class="approve" (click)="begin('release', v.q, undefined, v.wording)">{{ x.release }}</button>
+                @if (v.wording) { <button class="withdraw" (click)="begin('withdraw', v.q, undefined, v.wording)">{{ x.withdraw }}</button> }
+              </div>
+            </article>
+          }
+        }
+        <h3>{{ x.local }}</h3>
+        @for (key of topics; track key) {
+          <article>
+            <label>{{ x.topics[key][0] }}<span class="muted">{{ x.topics[key][1] }}</span>
+              <textarea rows="2" [name]="key" [value]="drafts[key]" (input)="drafts[key] = $any($event.target).value"></textarea>
+            </label>
+            <div class="actions">
+              <button [disabled]="!drafts[key].trim() || busy()" (click)="topic(key, 'statement')">{{ x.statement }}</button>
+              <button [disabled]="busy()" (click)="topic(key, 'question')">{{ x.newQuestion }}</button>
+            </div>
+            @for (s of list().statements; track s.id) {
+              @if (s.subject === key) {
+                <p>{{ y.certainty[s.certainty] }} · {{ s.text }} · {{ s.origin }}</p>
+                <button (click)="topic(key, 'statement', s)">{{ x.edit }}</button>
+              }
+            }
+          </article>
+        }
+      </main>
+    } @else {
+      <form #form (submit)="$event.preventDefault(); preview(form)" (input)="dirty = true">
+        <main>
+          <fieldset [disabled]="busy() || !!pending()">
+            @if (q && m !== "question") { <p><b>{{ q.text }}</b> · v{{ q.version }}</p> }
+            @if (link) { <p>{{ label(link) }} · {{ y.status[link.status] }}</p> }
+            @switch (m) {
+              @case ("evidence") {
+                @if (data(); as d) { <av-test-editor [summary]="summary()" [details]="d" [focus]="testFocus" [edit]="testEdit" /> }
+              }
+              @case ("statement") {
+                <h3>{{ x.statement }}</h3><p>{{ x.statementHint }}</p>
+                <label>{{ x.topics[subject][0] }}<textarea required name="text" [value]="oldStatement?.text ?? drafts[subject]"></textarea></label>
+                <label>{{ x.origin }}<input required name="origin" [value]="oldStatement?.origin ?? ''"></label>
+                <label>{{ x.certainty }}<select required name="certainty">
+                  <option value="">{{ x.choose }}</option><option value="known">{{ y.certainty.known }}</option><option value="assumed">{{ y.certainty.assumed }}</option>
+                </select></label>
+              }
+              @case ("question") {
+                <h3>{{ q ? x.edit : x.newQuestion }}</h3>
+                @if (q) { <p>{{ x.newVersion }}</p> }
+                <label>{{ x.question }}<textarea required name="text" [value]="q?.text ?? (fromDraft ? drafts[subject] : '')"></textarea></label>
+                <label>{{ y.occasion }}<input required name="occasion" [value]="q?.occasion ?? (fromDraft ? x.topics[subject][0] : '')"></label>
+                <label>{{ y.expertise }}<input required name="expertise" [value]="q?.expertise ?? ''"></label>
+                <label>{{ y.expected }}<input required name="expected" [value]="q?.expected ?? ''"></label>
+                @for (l of links; track l; let index = $index) {
+                  @if (l.replaces) { <p class="warn">{{ q?.targets?.[index]?.id }} · {{ x.noProof }}</p> }
+                  <label>{{ x.for }} {{ index + 1 }}
+                    <select class="target" required [disabled]="l.fixed && !l.replaces" (change)="l.key = $any($event.target).value">
+                      <option value="">{{ x.choose }}</option>
+                      @for (o of options(); track o.key) { <option [disabled]="!!l.replaces && o.kind !== 'point'" [value]="o.key" [selected]="l.key === o.key">{{ o.label }}</option> }
+                    </select>
+                  </label>
+                  @if (switches(l.key); as effect) { <p>{{ t.names.consequence }} · {{ effect }}</p> }
+                  <label>{{ x.decide }}
+                    <select required class="importance" [disabled]="l.fixed" [value]="l.importance" (change)="l.importance = $any($event.target).value">
+                      <option value="">{{ x.choose }}</option><option value="yes">{{ y.decisive }}</option><option value="no">{{ y.info }}</option>
+                    </select>
+                  </label>
+                  @if (!l.fixed && links.length > 1) { <button type="button" (click)="links.splice(index, 1)">{{ x.remove }}</button> }
+                }
+                <button type="button" (click)="links.push({ key:'', importance:'', fixed:false })">{{ x.add }}</button>
+                <p class="warn">{{ x.askHint }}</p>
+              }
+              @case ("clarification") {
+                <p>{{ x.clarifyHint }}</p>
+                <label>{{ x.outcome }}<select required name="status" (change)="answer = $any($event.target).value">
+                  <option value="">{{ x.choose }}</option><option value="partial">{{ y.status.partial }}</option>
+                  <option value="resolved">{{ y.status.resolved }}</option>
+                  @if (link?.decisive) { <option value="downgraded">{{ y.status.downgraded }}</option> }
+                </select></label>
+                <label>{{ y.reason }}<textarea required name="reason"></textarea></label>
+                @if (answer && answer !== "partial") {
+                  <label>{{ x.scope }}<select name="scope" required (change)="scope = $any($event.target).value">
+                    <option value="">{{ x.choose }}</option><option value="files">{{ x.basis.files }}</option>
+                    <option value="all">{{ x.basis.all }}</option><option value="external">{{ x.basis.external }}</option>
+                  </select></label>
+                  @if (scope === "files") {
+                    <div class="options">@for (f of paths(); track f.path) {
+                      <label><input type="checkbox" name="files" [value]="f.path"> {{ f.path }}</label>
+                    }</div>
+                  }
+                  @if (scope === "external") { <p>{{ x.external }}</p> }
+                  @if (list().statements.length) {
+                    <b>{{ x.statements }}</b>
+                    <div class="options">@for (s of list().statements; track s.id) {
+                      <label><input type="checkbox" name="statements" [value]="s.id"> {{ s.text }} · v{{ s.version }}</label>
+                    }</div>
+                  }
+                }
+                @if (answer === "resolved" && proofs().length) {
+                  <label>{{ t.tests.evidence }}<select name="proof">
+                    <option value="">{{ x.choose }}</option>
+                    @for (p of proofs(); track p.id) { <option [value]="p.id">{{ t.names.result }} {{ p.id }} v{{ p.version }} · {{ t.names.report }} {{ p.test.id }} v{{ p.test.version }}</option> }
+                  </select></label>
+                }
+                <label>{{ y.source }}<input name="source" [required]="answer === 'partial' || scope === 'external'"></label>
+              }
+              @case ("confirmation") {
+                @if (link) { <p>{{ x.confirm }} · <b>{{ value(link) }}</b></p><p>{{ x.change }}</p> }
+              }
+              @case ("release") { <label>{{ x.short }}<textarea required name="wording" [value]="short"></textarea></label> }
+              @case ("withdraw") { <p>{{ x.withdraw }} · {{ short }}</p> }
+              @case ("restriction") {
+                <h3>{{ x.share }}</h3><p>{{ x.access }}</p>
+                <label>{{ x.recipient }}<select required name="provider">
+                  <option value="">{{ x.choose }}</option><option value="all">{{ y.all }}</option>
+                  <option value="claude">Claude</option><option value="codex">Codex</option><option value="lmstudio">LM Studio</option>
+                </select></label>
+                <label>{{ x.materials }}<select required name="which" (change)="material = $any($event.target).value">
+                  <option value="">{{ x.choose }}</option><option value="all">{{ y.all }}</option><option value="selected">{{ x.selected }}</option>
+                </select></label>
+                @if (material === "selected") {
+                  <div class="options">@for (key of materials; track key) {
+                    <label><input type="checkbox" name="materials" [value]="key"> {{ x.material[key] }}</label>
+                  }</div>
+                }
+                <label>{{ y.kind.restriction }}<select required name="state">
+                  <option value="">{{ x.choose }}</option><option value="unknown">{{ y.state.unknown }}</option><option value="denied">{{ y.state.denied }}</option>
+                </select></label>
+                <label>{{ y.reason }}<textarea required name="reason"></textarea></label>
+                <p class="warn">{{ x.holdHint }}</p>
+              }
+              @case ("lift") {
+                @if (rule && data()?.extendedGuidance?.includes(rule.id)) { <p>{{ x.legacyGuidance }}</p> }
+                <p>{{ x.lift }} · {{ rule?.recipient?.provider ?? y.all }} · {{ materialNames(rule?.materials) }} · {{ rule?.reason }}</p>
+                <label>{{ y.reason }}<textarea required name="reason"></textarea></label>
+              }
+            }
+          </fieldset>
+          <p>{{ x.warning }}</p>
+        </main>
+        <footer>
+          @if (error()) { <p role="alert">{{ error() }}</p><button type="button" [disabled]="busy()" (click)="refresh()">{{ x.refresh }}</button> }
+          @if (pending()) { <button type="button" class="primary save" [disabled]="busy()" (click)="save()">{{ x.save }}</button> }
+          @else { <button type="submit" class="primary preview" [disabled]="busy()">{{ x.preview }}</button> }
+          <button type="button" [disabled]="busy()" (click)="back()">{{ pending() ? x.back : x.close }}</button>
+        </footer>
+      </form>
+    }
+    @if (m === "home" && error()) { <footer><p role="alert">{{ error() }}</p><button (click)="refresh()">{{ x.refresh }}</button></footer> }
+  }
+</dialog>

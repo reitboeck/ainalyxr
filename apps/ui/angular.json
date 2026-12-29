@@ -1,0 +1,52 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "ainalyxr-ui": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "av",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "../../build/ui",
+            "index": "src/index.html",
+            "browser": "src/main.ts",
+            "polyfills": [],
+            "tsConfig": "tsconfig.app.json",
+            "webWorkerTsConfig": "tsconfig.worker.json",
+            "assets": [
+              { "glob": "editor.main.css", "input": "node_modules/monaco-editor/min/vs/editor", "output": "monaco" },
+              { "glob": "LICENSE", "input": "node_modules/monaco-editor", "output": "third-party/monaco-editor" },
+              { "glob": "ThirdPartyNotices.txt", "input": "node_modules/monaco-editor", "output": "third-party/monaco-editor" },
+              { "glob": "icon.svg", "input": "src", "output": "." }
+            ],
+            "loader": { ".ttf": "file", ".md": "text" },
+            "styles": ["src/styles.css"],
+            "outputHashing": "none"
+          },
+          "configurations": {
+            "production": {
+              "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": false },
+              "sourceMap": false
+            },
+            "development": { "optimization": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": { "buildTarget": "ainalyxr-ui:build:production" },
+            "development": { "buildTarget": "ainalyxr-ui:build:development" }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  },
+  "cli": { "analytics": false, "cache": { "enabled": false } }
+}

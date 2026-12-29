@@ -1,0 +1,157 @@
+<h2>{{ t.title }}</h2>
+<p class="muted">{{ t.note }}</p>
+<div class="choices">
+  <label>{{ t.from }}
+    <select class="reference" (change)="reference.set($any($event.target).value); reset()">
+      @for (s of history().states; track s.id) { <option [value]="s.id" [selected]="left() === s.id">{{ label(s) }}</option> }
+    </select>
+  </label>
+  <button class="swap" [disabled]="!target() || left() === target()" [title]="t.swap" [attr.aria-label]="t.swap" (click)="swap()">⇄</button>
+  <label>{{ t.to }}
+    <select class="target" (change)="target.set($any($event.target).value); reset()">
+      <option value="" [selected]="!target()">{{ t.working }}</option>
+      @for (s of history().states; track s.id) { <option [value]="s.id" [selected]="target() === s.id">{{ label(s) }}</option> }
+    </select>
+  </label>
+  <button class="compare" [disabled]="busy() || !left() || left() === target()" (click)="compare()">{{ busy() ? t.busy : t.start }}</button>
+</div>
+@if (error() || obsolete()) { <p role="alert">{{ error() || changed }}</p> }
+@if (data(); as c) {
+  @if (counts(); as n) {
+    <div class="summary" aria-live="polite">
+      <div><b>{{ n.changed }}</b> {{ t.file.changed }} · <b>{{ n.added }}</b> {{ t.file.added }} · <b>{{ n.missing }}</b> {{ t.file.missing }} · <b>{{ n.unknown }}</b> {{ t.gaps }}</div>
+      @if (c.guidance.length) { <div class="warn">{{ t.guidanceNotice }} <button (click)="show('standard')">{{ t.standard }}</button></div> }
+      @if (c.comparable) {
+        <div><b>{{ n.stale }}</b> {{ t.staleMust }} · <b>{{ n.mandatory }}</b> {{ t.newMust }} · <b>{{ n.kept }}</b> {{ t.retained }}</div>
+      } @else { <div class="warn">{{ t.partial }}</div> }
+      <div><b>{{ n.newFindings }}</b> {{ t.newFindings }} @if (c.right.rule) { · <b>{{ n.findings }}</b> {{ t.staleFindings }} }</div>
+    </div>
+  }
+  <div class="ends">
+    @for (e of [c.left, c.right]; track $index; let i = $index) {
+      <div>
+        <b>{{ i ? t.to : t.from }} · {{ decision(e.decision) }}</b>
+        @if (e.decision && !e.rule) { <div class="warn">{{ t.uncertain }}</div> }
+        @if (e.reasons?.length) { <strong class="warn"> · {{ t.stale }}</strong> }
+        <div class="muted">{{ t.read }} · {{ date(e.readAt) }}</div>
+        <div>{{ !e.rule ? t.unknown : e.rule.holds ? t.ruleYes : t.ruleNo + " · " + e.rule.blocking.length }}</div>
+        @if (e.gaps || e.pending) { <div>{{ t.gaps }} · {{ e.gaps }} · {{ t.pending }} · {{ e.pending }}</div> }
+        @if (e.reasons?.length) {
+          <details><summary>{{ t.stale }} · {{ e.reasons!.length }}</summary>
+            @for (r of e.reasons!.slice(0, pathLimit()); track $index) { <div>{{ cause(r) }}</div> }
+            @if (e.reasons!.length > pathLimit()) { <button (click)="morePaths()">{{ t.more }}</button> }
+          </details>
+        }
+      </div>
+    }
+  </div>
+  <div class="sections">
+    @for (name of tabs; track name) {
+      <button [class]="name" [attr.aria-pressed]="tab() === name" (click)="show(name)">{{ t[name] }}</button>
+    }
+  </div>
+  @if (tab() === "files" || tab() === "points") {
+    <div class="filters">
+      <input type="search" [attr.aria-label]="t.filter" [placeholder]="t.filter" [value]="search()" (input)="search.set($any($event.target).value)" />
+      <label><input type="checkbox" [checked]="all()" (change)="all.set(!all())" /> {{ t.all }}</label>
+    </div>
+  }
+  <div class="rows">
+    @switch (tab()) {
+      @case ("points") {
+        @for (p of points().slice(0, limit()); track p.id) {
+          <article>
+            <b>{{ pointRef(p.id) }}</b> · {{ t.point[p.change] }}
+            @if (p.must !== null) { · {{ p.must ? t.must : t.optional }} }
+            @if (p.newMust) { · <b>{{ t.newMust }}</b> }
+            <div>{{ p.before ? verdict(p.before) : "–" }} → {{ p.after ? verdict(p.after) : "–" }}
+              @if (p.reasons?.length) { · <strong class="warn">{{ t.stale }}</strong> }
+              @if (p.wasStale) { · {{ t.wasStale }} }
+            </div>
+            @if (p.criterion) { <div>{{ t.causes.criterion }}</div> }
+            @if (p.verdict) { <div>{{ t.verdict }}</div> }
+            @if (p.evidence) { <div>{{ t.evidence }}</div> }
+            @if (p.answer) { <div>{{ t.answer }}</div> }
+            @if (p.coverage) { <div>{{ p.answered ? t.coverageCurrent : t.coverageMissing }}</div> }
+            @if (p.newDeviation) { <div class="warn">{{ t.deviation }}</div> }
+            @if (p.openGroups.length) { <div>{{ t.groups }} · {{ p.openGroups.join(", ") }}</div> }
+            @for (reason of otherReasons().get(p.id); track $index) {
+              <div>{{ reason }}</div>
+            }
+            @for (id of p.files.slice(0, pathLimit()); track id) {
+              <button class="path" (click)="selection.set(c.files[id]!)">
+                {{ c.files[id]!.path }} @if (stalePaths().get(p.id)?.has(c.files[id]!.path)) { · {{ t.stale }} }
+              </button>
+            }
+            @if (p.files.length > pathLimit()) { <button (click)="morePaths()">{{ t.more }} ({{ p.files.length }})</button> }
+            @if (!target() && p.after) { <button class="jump" (click)="point.emit(p.id)">{{ t.jump }} · {{ pointRef(p.id) }}</button> }
+          </article>
+        } @empty { <p>{{ t.none }}</p> }
+        @if (points().length > limit()) { <button (click)="more()">{{ t.more }} ({{ points().length }})</button> }
+      }
+      @case ("files") {
+        @for (f of files().slice(0, limit()); track f.id) {
+          <article><button class="path" (click)="selection.set(f)">{{ f.path }}</button> {{ fileLabel(f) }}
+            @if (f.gapLeft || f.gapRight) { <div>{{ f.gapLeft || "–" }} → {{ f.gapRight || "–" }}</div> }
+          </article>
+        } @empty { <p>{{ t.none }}</p> }
+        @if (files().length > limit()) { <button (click)="more()">{{ t.more }} ({{ files().length }})</button> }
+      }
+      @case ("standard") {
+        @for (k of c.standards.changed; track k) {
+          <article><b>{{ keys[k] }}</b><div>{{ standardValue(k, c.standards.before[k]) }} → {{ standardValue(k, c.standards.after[k]) }}</div></article>
+        }
+        @if (c.comparable && !c.standards.changed.length && !c.standards.rows?.length && !c.guidance.length && !c.docs.length && !pointsWithNewCriteria().length) {
+          <p>{{ t.noChange }}</p>
+        }
+        @for (ids of [c.guidance, c.docs]; track $index; let i = $index) {
+          @if (ids.length) {
+            <article><b>{{ i ? t.docFiles : t.guidance }}</b>
+              @for (id of ids.slice(0, pathLimit()); track id) {
+                <div><button class="path" (click)="selection.set(c.files[id]!)">{{ c.files[id]!.path }}</button>{{ fileLabel(c.files[id]!) }}</div>
+              }
+              @if (ids.length > pathLimit()) { <button (click)="morePaths()">{{ t.more }} ({{ ids.length }})</button> }
+            </article>
+          }
+        }
+        @if (!c.standards.rows) { <p>{{ t.noRows }}</p> }
+        @else if (c.standards.rows.length) { <p>{{ t.keys.answers }} · {{ c.standards.rows.join(", ") }}</p> }
+        @for (p of pointsWithNewCriteria().slice(0, limit()); track p.id) {
+          <div>{{ pointRef(p.id) }} · {{ p.criterion ? t.causes.criterion : t.causes.mandatory }}</div>
+        }
+        @if (pointsWithNewCriteria().length > limit()) { <button (click)="more()">{{ t.more }}</button> }
+      }
+      @case ("dependencies") {
+        @if (c.facts; as f) {
+          <p>{{ t.factsNote }}</p>
+          <p>{{ t.unresolved }} · {{ f.unresolved.join(" → ") }}</p>
+          @if (f.blind.length) { <p>{{ t.blind }} · {{ f.blind.join(", ") }}</p> }
+          @for (r of facts().slice(0, limit()); track $index) {
+            <article>{{ r.added === null ? "" : r.added ? "+" : "−" }} {{ r.kind }}
+              @if (paths().get(r.path); as file) { <button class="path" (click)="selection.set(file)">{{ r.path }}</button> }
+              @else { {{ r.path }} }
+              @if (r.line) { · {{ r.line }} } {{ r.detail }}
+            </article>
+          } @empty { <p>{{ t.noChange }}</p> }
+          @if (facts().length > limit()) { <button (click)="more()">{{ t.more }} ({{ facts().length }})</button> }
+        } @else { <p>{{ t.noFacts }}</p> }
+      }
+      @case ("findings") {
+        <p>{{ t.findingNotice }}</p>
+        @for (f of c.findings.slice(0, limit()); track f.id) {
+          <article><b>B{{ f.n }} · {{ pointRef(f.point) }}</b> · {{ t.finding[f.status] }}
+            <div>{{ ai }} · {{ f.text }}</div>
+            <div>{{ f.before ? finding(f.before) : "–" }} @if (f.wasFixed != null) { · {{ f.wasFixed ? tc.fixed : tc.stale }} } → {{ f.after ? finding(f.after) : "–" }} @if (f.fixed != null) { · {{ f.fixed ? tc.fixed : tc.stale }} }
+              @if (f.stale) { · {{ t.stale }} } @if (f.wasStale) { · {{ t.wasStale }} } @if (f.earlier) { · {{ t.earlier }} }
+            </div>
+            @for (id of f.files; track id) { <button class="path" (click)="selection.set(c.files[id]!)">{{ c.files[id]!.path }}</button> }
+          </article>
+        } @empty { <p>{{ t.none }}</p> }
+        @if (c.findings.length > limit()) { <button (click)="more()">{{ t.more }} ({{ c.findings.length }})</button> }
+      }
+    }
+  </div>
+  @if (selection(); as f) {
+    <av-file-diff [file]="f" [labels]="labels()" [working]="!target()" [data]="c" (closed)="selection.set(null)" />
+  }
+}

@@ -1,0 +1,262 @@
+:host { display: flex; flex-direction: column; height: 100vh; font-size: 13.5px; }
+/* Line 1: the project by name (the path in its title), what it is held for, the icons; never wraps (decision 76). */
+.top { flex: none; display: flex; gap: 14px; align-items: center; min-height: 40px; padding: 4px 10px 4px 14px; background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.top .project { flex: none; font-size: 15px; font-weight: 650; color: var(--ink); cursor: default; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; }
+.top .fill { flex: 1; }
+.top .icons { flex: none; display: flex; gap: 2px; }
+.top button.icon { display: inline-grid; place-items: center; width: 34px; height: 32px; padding: 0; border-color: transparent; background: transparent; color: var(--soft); border-radius: 7px; }
+.top button.icon:hover:not(:disabled) { background: var(--sel); color: var(--ink); }
+.top button.icon:disabled { opacity: .4; }
+.top button.close { font-size: 12.5px; padding: 4px 12px; }
+
+/* What the review is held for stands above everything it produces, on every tab. */
+.held-for { flex: 0 1 auto; min-width: 0; display: flex; gap: 18px; align-items: baseline; padding: 3px 10px; border-radius: 7px; background: var(--chrome); font-size: 12.5px; color: var(--soft); overflow: hidden; }
+.held-for > span { overflow: hidden; text-overflow: ellipsis; }
+.held-for b { color: var(--ink); font-weight: 650; }
+.held-for.need { background: var(--look); }
+.held-for.need b { color: var(--look-edge); }
+.held-for button.link { border: none; background: none; padding: 0; font-size: 12.5px; color: var(--link); text-decoration: underline; cursor: pointer; }
+
+/* Line 2: only the course of the review, as text, larger; the step in front is underlined. */
+.steps { flex: none; display: flex; gap: 4px; align-items: center; padding: 2px 14px; background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; overflow-x: auto; }
+.steps i { color: var(--soft); font-style: normal; margin: 0 4px; font-size: 15px; }
+.step { padding: 6px 4px 5px; border: none; border-radius: 0; background: none; font-size: 15px; color: var(--soft); white-space: nowrap; box-shadow: inset 0 -3px 0 transparent; }
+.step:hover { color: var(--ink); }
+.step .tick { margin-right: 5px; color: var(--fact-edge); font-weight: 700; }
+.step.done { color: var(--ink); }
+.step.now { color: var(--ink); font-weight: 650; box-shadow: inset 0 -3px 0 var(--accent); }
+.step.stale { color: var(--look-edge); }
+.step.stale .tick { color: var(--look-edge); }
+
+/* The one place that says how the review goes on; it looks the same on every tab. */
+.next { flex: none; display: flex; gap: 6px 16px; align-items: center; flex-wrap: wrap; padding: 7px 12px; background: var(--sel); border-bottom: 1px solid var(--accent-rule); color: var(--ink); }
+.next .what { flex: none; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); display: flex; flex-direction: column; line-height: 1.25; }
+.next .what b { font-size: 14.5px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.next .text { flex: 1 1 320px; font-size: 13.5px; overflow-wrap: anywhere; }
+.next .acts { flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.next button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.next button.primary { font-size: 14px; padding: 6px 16px; }
+
+.work { flex: 1; min-height: 0; display: flex; }
+.stripe { overflow:auto; flex:none; width: 28px; background: var(--chrome); display: flex; flex-direction: column; gap: 4px; padding: 6px 0; align-items: center; }
+.stripe.left { border-right: 1px solid var(--line); }
+.stripe.right { border-left: 1px solid var(--line); }
+.stripe button { flex:none; writing-mode: vertical-rl; padding: 9px 2px; font-size: 11.5px; border-radius: 5px; border-color: transparent; background: transparent; color: var(--soft); }
+.stripe.left button { transform: rotate(180deg); }
+button[aria-pressed="true"] { border-color: var(--accent-rule); background: var(--sel); color: var(--ink); }
+/* The open window's tab carries the same mark as the main and bottom tabs: an accent stroke, here on
+   the edge that faces the window, on the window's own ground. The left stripe is turned by 180°, so
+   an inset stroke on the element's left edge lands on the screen's right, towards the window there too. */
+.stripe button[aria-pressed="true"] { background: var(--panel); border-color: transparent; color: var(--ink); box-shadow: inset 2px 0 0 var(--accent); }
+
+/* A stored width is a wish: in a small window the tool windows give way, the middle keeps 45 %. */
+.win { flex: 0 1 auto; background: var(--panel); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+/* One height for every bar of the frame, so that their lines meet across the windows. */
+.head, .tabs, .tabrow, .btabs { height: 28px; }
+.head { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); border-bottom: 1px solid var(--line); background: var(--chrome); white-space: nowrap; }
+.head .what { text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+.x { margin-left: auto; border: 0; background: none; padding: 0 6px; color: var(--soft); font-size: 15px; line-height: 1; }
+.x:hover { color: var(--ink); }
+.scroll { flex: 1; min-height: 0; overflow: auto; }
+/* Takes no room itself; the place to grab lies over the border of the window beside it. */
+.grip { flex: none; width: 0; position: relative; z-index: 2; }
+.grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: -3px; width: 5px; cursor: col-resize; }
+.grip.flat { width: auto; height: 0; }
+.grip.flat::after { left: 0; right: 0; top: -3px; bottom: auto; width: auto; height: 5px; cursor: row-resize; }
+.grip:hover::after { background: var(--accent); opacity: .5; }
+.win:not(.right) { border-right: 1px solid var(--line); }
+.win.right { border-left: 1px solid var(--line); }
+.notes-col { padding: 2px 10px 8px; }
+
+.pending { margin: 8px 10px 4px; font-size: 12.5px; }
+.only { font-size: 12.5px; color: var(--soft); padding: 6px 10px 4px; display: flex; gap: 6px; align-items: center; }
+.tree { font-size: 13px; padding-bottom: 20px; }
+.tree .row { color:inherit; font:inherit; width:100%; border:0; border-radius:0; background:transparent; }
+.tree .row:focus-visible, .step:focus-visible, .tab:focus-visible { outline-offset:-2px; }
+.row { display: flex; gap: 6px; align-items: baseline; padding: 1px 10px 1px 8px; cursor: pointer; white-space: nowrap; }
+.tree .row:hover { background: var(--sel); }
+.tree .row.current { background: var(--sel); }
+.row.dir .name { font-weight: 600; }
+.row.out .name { color: var(--soft); text-decoration: line-through; text-decoration-color: var(--line); }
+.twist { width: 10px; color: var(--soft); font-size: 11px; }
+.row:not(.dir) .name { font-family: var(--mono); font-size: 12.5px; margin-left: 16px; }
+.name { overflow: hidden; text-overflow: ellipsis; }
+.count { margin-left: auto; color: var(--soft); font-size: 11.5px; font-family: var(--mono); padding-left: 8px; }
+.dot { color: var(--look-edge); font-size: 11px; }
+.badge { font-size: 10.5px; color: var(--ai-edge); border: 1px solid var(--ai-rule); border-radius: 99px; padding: 0 6px; }
+.badge.old { color: var(--look-edge); border-color: var(--look-rule); }
+aside h3 { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--soft); margin: 12px 10px 4px; }
+.check { display: flex; gap: 8px; align-items: center; padding: 2px 10px; font-size: 13px; cursor: pointer; }
+.check .name { font-family: var(--mono); font-size: 12.5px; }
+.tool { display: flex; gap: 8px; align-items: flex-start; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.tool input { margin-top: 3px; }
+.tool .body { flex: 1; min-width: 0; }
+.tool .what { display: flex; }
+/* A path can be long; it wraps inside the window instead of running out of it. */
+.tool .path { display: block; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.tool .state { display: block; font-size: 12px; color: var(--soft); }
+.hint { font-size: 12.5px; color: var(--soft); margin: 8px 12px; max-width: 110ch; }
+.hint.strong { color: var(--ink); }
+.hint.pad { margin: 20px 26px; font-size: 13.5px; }
+aside details { margin: 2px 10px; font-size: 12.5px; overflow-wrap: anywhere; }
+
+.mid { flex: 1 0 45%; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+/* Tabs that do not fit scroll sideways without a scrollbar: a visible one took the bar's own height and cut the
+   tabs in half. The wheel scrolls them (app.component.ts), and the chosen tab is scrolled into view. */
+/* Arrows beside a bar that hides tabs page it one tab at a time (tabstrip.ts); they show only then. */
+.tabrow { flex: none; display: flex; background: var(--chrome); border-bottom: 1px solid var(--line); }
+.tabrow .page { flex: none; width: 24px; padding: 0; border: 0; border-radius: 0; background: var(--chrome); color: var(--ink); font-size: 16px; line-height: 1; }
+.tabrow .page:first-child { border-right: 1px solid var(--line); }
+.tabrow .page:last-child { border-left: 1px solid var(--line); }
+.tabrow .page:disabled { color: var(--soft); opacity: .45; }
+.tabs { position: relative; flex: 1; min-width: 0; display: flex; background: var(--chrome); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; display: flex; align-items: center; padding: 0 14px; font-size: 12.5px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: none; color: var(--soft); white-space: nowrap; }
+.tab[aria-selected="true"] { background: var(--bg); color: var(--ink); box-shadow: inset 0 2px 0 var(--accent); }
+.tab.file { padding: 0 2px 0 0; }
+.tab .label { border: 0; background: none; color: inherit; font-family: var(--mono); font-size: 12px; padding: 0 4px 0 14px; align-self: stretch; }
+.tab .x { margin-left: 0; font-size: 14px; }
+.content { flex: 1; min-height: 0; overflow: auto; }
+.part-head { margin: 16px 28px -6px; font-size: 13.5px; color: var(--soft); display: flex; gap: 14px; align-items: center; }
+.part-head b { color: var(--ink); }
+
+.bottom { flex: none; background: var(--panel); border-top: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.btabs { flex: none; display: flex; align-items: center; background: var(--chrome); border-bottom: 1px solid var(--line); }
+.btabs.closed { height: 24px; border-top: 1px solid var(--line); border-bottom: 0; }
+.btab { border: 0; border-radius: 0; background: none; align-self: stretch; padding: 0 14px; font-size: 12px; color: var(--soft); }
+.btab[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+.n { font-family: var(--mono); font-size: 11px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--look); color: var(--look-edge); }
+.n.run { background: var(--accent); color: var(--accent-ink); }
+.line { display: flex; gap: 4px 14px; align-items: baseline; flex-wrap: wrap; padding: 4px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; overflow-wrap: anywhere; }
+.line.link { cursor: pointer; } .line.link:hover { background: var(--sel); }
+.line.bad { background: var(--look); }
+.message { background: var(--look); border-bottom: 1px solid var(--look-rule); padding: 7px 14px; font-size: 13px; display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; overflow-wrap: anywhere; }
+.message button { flex: none; }
+
+/* One line at every width: the cells on the left give way and end in "…", their full text in the
+   tooltip; the counters on the right keep their room. Nothing is changed here (decision 52). */
+.status { flex: none; display: flex; align-items: stretch; height: 24px; background: var(--chrome); border-top: 1px solid var(--line); font-size: 12px; color: var(--soft); flex-wrap: nowrap; overflow: hidden; }
+.cell { flex: none; display: flex; gap: 6px; align-items: center; padding: 2px 12px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: none; color: inherit; font-size: 12px; white-space: nowrap; }
+.cell.info { flex: 0 1 auto; min-width: 48px; display: block; line-height: 20px; overflow: hidden; text-overflow: ellipsis; }
+button.cell:hover { color: var(--ink); background: var(--sel); }
+.cell select { font-size: 12px; padding: 0 4px; }
+.cell.need { background: var(--look); color: var(--look-edge); font-weight: 650; }
+.cell.mark { color: var(--look-edge); }
+.cell.busy { color: var(--accent); font-weight: 650; }
+.fill { flex: 1; }
+.fill + .cell, .fill ~ .cell { border-right: 0; border-left: 1px solid var(--line); }
+
+.soft { color: var(--soft); }
+.mono { font-family: var(--mono); font-size: 12px; }
+.small { font-size: 12.5px; }
+.warn { background: var(--look); border-left: 3px solid var(--look-rule); border-radius: 0 8px 8px 0; padding: 7px 12px; }
+.tag { padding: 0 7px; border-radius: 99px; font-size: 10.5px; font-weight: 650; text-transform: none; letter-spacing: 0; }
+.tag.ai { color: var(--ai-edge); border: 1px solid var(--ai-rule); background: var(--ai); }
+.tag.fact { color: var(--fact-edge); border: 1px solid var(--fact-rule); background: var(--fact); }
+.empty { flex: 1; margin: 8vh auto 0; max-width: 90ch; width: 100%; text-align: center; color: var(--soft); overflow: auto; }
+/* The word mark at the size it is meant to be seen: on the start page and in "About ainalyxr". */
+.hero { height: 64px; color: var(--ink); margin-bottom: 18px; }
+.opening { display: flex; gap: 8px; margin: 18px 0 4px; }
+.opening .path { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13px; padding: 6px 10px; }
+.opening button { padding: 6px 14px; }
+.dialog.about { text-align: center; width: min(520px, 92vw); }
+.dialog.about .hero { margin: 10px 0 6px; }
+.dialog.about .version { font-weight: 650; margin-top: 0; }
+.dialog.about .soft { color: var(--soft); font-size: 12.5px; }
+.dialog.about .buttons { justify-content: center; }
+.empty h1 { color: var(--ink); font-size: 22px; }
+.empty .warn { text-align: left; color: var(--ink); }
+.veil { position: fixed; inset: 0; background: rgba(0, 0, 0, .42); display: grid; place-items: center; z-index: 50; }
+.dialog { background: var(--panel); border-radius: 12px; border: 1px solid var(--line); padding: 20px 22px; width: min(640px, 92vw); box-shadow: 0 18px 60px rgba(0, 0, 0, .35); font-size: 14px; }
+.environment-question { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dialog.send-dialog { max-height: 94vh; overflow: auto; }
+.dialog.wide { width: min(1040px, 94vw); padding: 8px 8px 14px; }
+.dialog.wide .buttons { padding: 10px 14px 0; }
+.dialog h2 { margin: 0 0 10px; font-size: 18px; overflow-wrap: anywhere; }
+.dialog ul { margin: 0 0 16px; padding-left: 18px; max-height: 60vh; overflow: auto; overflow-wrap: anywhere; }
+.dialog li { margin: 5px 0; }
+.call-choice { margin: 0 0 14px; }
+.buttons { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+
+.recent { font-size: 14px; margin: 26px 0 6px; text-align: left; color: var(--ink); }
+.dialog .recent { margin-top: 4px; }
+.note { text-align: left; font-size: 12.5px; color: var(--ink); background: var(--panel); border-left: 3px solid var(--line); padding: 6px 10px; overflow-wrap: anywhere; }
+.dialog.wide .recent, .dialog.wide .note, .dialog.wide av-projects, .dialog.wide av-prompts { margin-left: 14px; margin-right: 14px; }
+.dialog.wide av-projects { max-height: 62vh; overflow: auto; }
+.dialog.handbook { width: min(1180px, 96vw); color: var(--ink); }
+.dialog.handbook::backdrop { background: rgba(0, 0, 0, .42); }
+.dialog.handbook av-handbook { height: 78vh; margin: 8px 14px 0; }
+.prompt-link { margin: -6px 0 14px; font-size: 12.5px; color: var(--soft); }
+.prompt-link button.link { border: none; background: none; padding: 0; font-size: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.dialog .lead { margin: 0 0 12px; font-size: 13.5px; }
+.dialog h3.sub { margin: 6px 0 6px; font-size: 14px; }
+.dialog .picks { font-size: 12.5px; margin-bottom: 4px; }
+.dialog .picks button.link, .prompt-link button.link { border: none; background: none; padding: 0; font-size: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.dialog ul.filepick { list-style: none; padding-left: 0; max-height: 34vh; font-size: 12.5px; }
+.dialog ul.filepick .mono { font-family: var(--mono); }
+.dialog ul.filepick label { display: flex; gap: 6px; align-items: baseline; cursor: pointer; }
+
+/* The list of all notes. */
+.notes-list { max-height: 66vh; overflow: auto; padding: 0 14px; }
+.notes-list .lead { margin-top: 0; }
+.note-row { display: flex; gap: 10px; align-items: flex-start; }
+.note-row av-notes { flex: 1; min-width: 0; }
+.note-row button.link { margin-top: 10px; white-space: nowrap; border: none; background: none; padding: 0; font-size: 12.5px; color: var(--link); text-decoration: underline; cursor: pointer; }
+.notes-list h3.sub { margin-top: 14px; }
+
+/* Work instructions of an AI under "Contradictions": kept apart from what was read, each with its contradiction. */
+.fixes { border-top: 1px solid var(--line); }
+.fix { padding: 6px 14px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; overflow-wrap: anywhere; display: grid; gap: 4px; }
+.fix.old { opacity: .7; }
+.fix .say { padding-left: 10px; border-left: 2px solid var(--ai-rule); }
+.fix .sel { user-select: text; }
+.fix .places { padding-left: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.fix .places a { cursor: pointer; }
+.fix .places a.bad { color: var(--look-edge); text-decoration: underline wavy; }
+.fix .mini { margin-left: 8px; font-size: 11px; padding: 0 8px; }
+.hint .act { cursor: pointer; color: var(--link); text-decoration: underline; }
+.hint.warn { color: var(--look-edge); }
+
+/* The settings: language and colours, out of the status bar (decision 52). */
+.dialog.settings .set { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.dialog.settings .key { min-width: 7em; font-weight: 600; }
+.dialog.settings .soft { margin: 4px 0 0; font-size: 12.5px; color: var(--soft); }
+
+/* The limit of a run in the question before several calls (decision 89). */
+.dialog .set.limit { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.dialog .set.limit .key { font-weight: 600; }
+.dialog .set.limit input { width: 12em; }
+.dialog p.small { margin: 4px 0 0; font-size: 12.5px; }
+
+.support-offer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 14px; background: var(--sel); font-size: 13px; }
+.support-offer.warning { background: var(--look); max-height: 15vh; overflow: auto; }
+.open-interview { font-size: 12.5px; }
+@media print { .support-offer, av-interview { display: none; } }
+
+
+/* Keep the work and confirmation actions reachable with magnification.
+   Narrow layouts stack the same panels without changing saved widths. */
+.top, .status, .btabs { overflow-x:auto; }
+.top .held-for { min-width:155px; }
+.btab { flex:none; }
+.dialog { max-height:94vh; overflow:auto; }
+@media screen and (max-height:650px), screen and (max-width:760px) {
+  :host { overflow:auto; }
+  .work { flex:1 0 auto; min-height:340px; height:65vh; }
+  .support-offer { flex:none; }
+  .top { gap:8px; }
+  .top button, .top .project { flex:none; }
+  .bottom { max-height:45%; }
+  .btabs, .status { scrollbar-width:thin; }
+}
+@media screen and (max-width:680px) {
+  .work { flex-direction:column; height:auto; }
+  .stripe { flex-direction:row; width:auto; padding:2px; }
+  .stripe button, .stripe.left button { writing-mode:horizontal-tb; transform:none; padding:6px; white-space:nowrap; }
+  .win { width:100% !important; height:clamp(140px,40vh,280px); flex:none; }
+  .mid { flex:none; height:max(340px,85vh); }
+  .grip:not(.flat) { display:none; }
+  .opening { flex-wrap:wrap; }
+  .opening .path { flex-basis:100%; }
+  .btabs.closed, .btabs, .status { height:auto; min-height:30px; }
+}

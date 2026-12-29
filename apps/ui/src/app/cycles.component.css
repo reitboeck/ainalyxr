@@ -1,0 +1,17 @@
+:host { display: block; overflow-wrap: anywhere; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+p, h3 { margin: 6px 0; }
+details { margin: 10px 0; }
+summary { font-weight: 600; cursor: pointer; }
+.soft, small { color: var(--soft); font-size: 12.5px; }
+fieldset { min-width: 0; padding: 0; border: 0; margin: 0; }
+article { padding: 9px 0; border-top: 1px solid var(--line); }
+.row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; margin: 6px 0; }
+label { display: grid; gap: 4px; margin: 6px 0; }
+select, input { max-width: 100%; min-width: 0; box-sizing: border-box; }
+input[type=number] { width: 7em; }
+.list { max-height: 23rem; overflow: auto; margin: 8px 0; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(25ch, 100%), 1fr)); gap: 10px; }
+.claim { border-left: 3px solid var(--line); padding-left: 8px; }
+.warn { color: var(--look-edge); font-weight: 600; }
+code { font: 12px var(--mono); }

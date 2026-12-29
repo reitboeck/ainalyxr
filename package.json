@@ -1,0 +1,31 @@
+{
+  "name": "ainalyxr",
+  "version": "0.1.0-alpha.1",
+  "license": "Apache-2.0",
+  "description": "A local review app for AI-generated software: from the whole architecture down to the line, with catalogues, evidence and the reviewer's own verdict.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/reitboeck/ainalyxr.git"
+  },
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "check:docs": "node scripts/check-docs.ts",
+    "check:tools": "tsc -p scripts/tsconfig.json && node --test scripts/*.test.ts",
+    "build": "pnpm --recursive --sort --if-present run build",
+    "test": "tsc -p tsconfig.contracts.json && pnpm --recursive --sort --if-present run test",
+    "start": "node apps/service/dist/main.js",
+    "test:acceptance": "pnpm build && pnpm --filter @ainalyxr/desktop run acceptance",
+    "desktop": "pnpm --filter @ainalyxr/desktop start",
+    "package": "pnpm build && pnpm --filter @ainalyxr/desktop run package"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

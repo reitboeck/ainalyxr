@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "lib": ["ES2023", "DOM"],
+    "paths": { "@ainalyxr/core": ["./packages/core/src/index.ts"] }
+  },
+  "files": ["apps/ui/test/contracts.ts"]
+}

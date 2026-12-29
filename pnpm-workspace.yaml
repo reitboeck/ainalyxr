@@ -1,0 +1,48 @@
+packages:
+  - packages/*
+  - apps/*
+
+allowBuilds:
+  '@parcel/watcher': false
+  'esbuild@0.28.2': true
+  lmdb: false
+  msgpackr-extract: false
+
+hoistPattern:
+  - '*'
+
+overrides:
+  # The editor bundles this runtime dependency into the UI.
+  'monaco-editor>dompurify': '3.5.2'
+  # Toolchain advisory fixes. Keep Vite and its bundler in sync.
+  'vite': '8.1.7'
+  '@angular/build>piscina': '5.4.0'
+  '@angular/cli>@modelcontextprotocol/sdk': '1.32.3'
+  'hono': '4.13.28'
+  'zod': '4.6.7'
+  'semver@7.8.5': '7.8.6'
+  'cross-spawn@7.0.6': '7.1.2'
+  # HTML and CSS tooling used by the Angular builder.
+  'domutils': '4.1.2'
+  'css-what': '8.1.0'
+  rolldown: '1.1.7'
+  # Replace the unmaintained extractor only in Packager. Universal needs
+  # the fixed file matcher. Neither tool is shipped with the app.
+  '@electron/packager>extract-zip': 'npm:@electron-internal/extract-zip@1.0.11'
+  '@electron/universal>minimatch': '11.0.26'
+  # Electron Forge names this fork through a Git address, which pnpm refuses; the registry
+  # holds the same fork with a checksum. The other pins hold transitive versions at tested ones.
+  # All of this is used while packaging only and is not part of the program.
+  '@electron/rebuild@3.7.2>@electron/node-gyp': '10.2.0-electron.2'
+  '@electron/node-gyp>tar': '8.2.1'
+  '@electron/rebuild>tar': '8.2.1'
+  'cacache>tar': '8.2.1'
+  'external-editor>tmp': '0.2.7'
+
+peerDependencyRules:
+  allowedVersions:
+    '@electron/fuses': '2.1.3'
+
+# Use the updated dependency instead of Monaco's embedded copy in the ESM viewer.
+patchedDependencies:
+  monaco-editor@0.56.0: patches/monaco-editor@0.56.0.patch

@@ -1,0 +1,87 @@
+/** English texts of the area "environment"; the type makes every German text required here. */
+import type { environment as de } from "../de/environment.js";
+
+/** One thing in words, or a number of them: "one place" or "3 places". */
+const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+
+export const environment: typeof de = {
+  root: "Catalogue",
+  unknownKind: (where: string, kinds: string) => `${where}: unknown kind. ainalyxr reads: ${kinds}.`,
+  oneKey: (where: string, keys: string) => `${where}: a rule has exactly one of the keys ${keys}.`,
+  ways: (where: string) => `${where}.wege: "hinaus" or "herein" is expected.`,
+  emptyList: (where: string) => `${where}.erlaubte_pakete: the list is empty.`,
+  notJson: "The file is not valid JSON.",
+  coverage: (where: string, min: number) => `${where}: a whole number from ${min} to 100 expected. A catalogue can only raise the coverage target.`,
+  form: (root: string) => `${root}.ainalyxr_katalog: the number 1 or 2 is expected. This version of ainalyxr does not read another form.`,
+  notFixed: (where: string, id: string) => `${where}.punkt: "${id}" is not a point of the fixed catalogue.`,
+  twice: (where: string, id: string) => `${where}: "${id}" stands twice.`,
+  zuForm: (where: string, id: string) => `${where}.id: "${id}" does not have the form EN and a number, such as EN1.`,
+  empty: "The catalogue makes no point mandatory, brings none of its own and has no picture of the environment.",
+
+  words: {
+    Netz: { hit: "a network access", none: "the network" },
+    Programme: { hit: "the start of a program", none: "started programs" },
+    Eingang: { hit: "a listening entry", none: "a listening entry" },
+    Schreiben: { hit: "the writing of data", none: "the writing of data" },
+    Nebenläufig: { hit: "concurrency", none: "threads, processes or asynchronous tasks" },
+  },
+  where: (n: number, files: number) => `${count(n, "one place", "places")} in ${count(files, "one file", "files")}${n > 3 ? ", the first three are linked" : ""}`,
+
+  rule: {
+    textOnly: "text only",
+    forbid: (kind: string) => `Rule: "${kind}" is forbidden`,
+    show: (kind: string) => `Rule: show places of the kind "${kind}"`,
+    out: "Rule: connections only along the routes the picture shows from the project's node",
+    in: "Rule: reachable only as the service the project is set as in the picture",
+    allow: (names: string, more: number) => `Rule: the packages ${names}${more > 0 ? ` and ${more} more` : ""} are allowed`,
+  },
+
+  compare: {
+    noRule: "No comparison: the catalogue names no rule here that ainalyxr can evaluate. You judge the point yourself.",
+    noPicture: "No comparison: the catalogue has no picture of the environment.",
+    unset: "No comparison: the project is set on no node in the picture.",
+    unsetLimit: "Where the project is to run does not stand in the code. Set it in the picture.",
+    inLook: "Code and picture say different things about whether something comes in. Which of them holds, you decide at the check point.",
+    inLimit: "The name list \"listening entry\" is compared with the position in the picture, not port and protocol.",
+    noneLimit: "Nothing found does not mean complied with.",
+    blind: (n: number) => ` Not compared because the name tells no protocol: ${count(n, "one place", "places")}.`,
+    waysLimit: (rest: string) => `"No route" means: not drawn in the picture. ainalyxr reads the target only where the address stands literally in the code.${rest}`,
+    target: (target: string) => ` to ${target}`,
+    off: (rows: string) => `From the project's node the picture shows no direct route for: ${rows}.`,
+    offLook: "The code holds a connection for which the picture shows no direct route. Whether that violates the point, you decide at the check point.",
+    blindOnly: "ainalyxr read network accesses but does not know their protocol. Nothing is compared.",
+    noneComparable: "Name list: no hit for a connection that can be compared.",
+    covered: (n: number, loose: number) => `${count(n, "The connection read fits", "connections read fit")} a route from the node${loose > 0 ? `, ${loose} of them by protocol only` : ""}.`,
+    read: (what: string, where: string) => `ainalyxr read ${what}: ${where}.`,
+    forbidLook: "The target environment forbids this, and a place stands in the code. Whether it violates the point, you decide at the check point.",
+    forbidLimit: "A hit of the name list evidences the line, not the behaviour.",
+    none: (what: string) => `Name list: no hit for ${what}.`,
+    forbidNoneLimit: "Nothing found does not mean complied with. The point stays open until you judge it.",
+    showLimit: "ainalyxr shows the places. Whether they fit the rule cannot be read from the name.",
+    showNoneLimit: "Nothing found does not mean there is no such place.",
+    unread: (files: string) => ` Not readable and not compared: ${files}.`,
+    noPackageFile: "No project file found from which ainalyxr reads third-party packages.",
+    noPackageLimit: (unread: string) => `Nothing read does not mean complied with.${unread}`,
+    names: (names: string, more: number) => `${names}${more > 0 ? ` and ${more} more` : ""}`,
+    compared: (unread: string) => `What is compared is the name from the project file, ignoring case; not the version and not what a package loads in turn.${unread}`,
+    offList: (names: string) => `Not on the list: ${names}.`,
+    offListLook: "The project file names a package the catalogue does not allow. Whether that violates the point, you decide at the check point.",
+    noPackages: (files: string) => `The project file names no third-party package (${files}).`,
+    allListed: (names: string) => `All third-party packages read are on the list (${names}).`,
+  },
+
+  changes: {
+    point: (text: string, must: boolean, rule: string) => `"${text}", ${must ? "mandatory" : "informs"}, ${rule}`,
+    version: (before: string, now: string) => `Version ${before} → ${now}.`,
+    coverage: (before: number, now: number) => `Coverage target ${before} % → ${now} %.`,
+    name: (before: string, now: string) => `Name changed: "${before}" → "${now}".`,
+    owner: (before: string, now: string) => `Responsible changed: "${before}" → "${now}".`,
+    about: "The description of the environment has changed.",
+    tightNew: (id: string) => `${id} is newly made mandatory.`,
+    tightWhy: (id: string) => `${id}: the reason has changed.`,
+    tightGone: (id: string) => `${id} is no longer made mandatory.`,
+    ownNew: (id: string, line: string) => `${id} new: ${line}.`,
+    ownChanged: (id: string, was: string, is: string) => `${id} changed: was ${was}; is ${is}.`,
+    ownGone: (id: string, text: string) => `${id} dropped: "${text}".`,
+  },
+};
