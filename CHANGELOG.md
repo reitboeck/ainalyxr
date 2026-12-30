@@ -2,6 +2,19 @@
 
 **English** · [Deutsch](CHANGELOG.de.md) · [Project status](docs/en/project-status.md) · [Roadmap](ROADMAP.md)
 
+## Unreleased
+
+- On Windows you can save PDFs and ZIP files even if Electron cannot
+  locate your Documents folder. Choose a destination in the dialog.
+- On Windows ainalyxr prefers directly executable EXE files when locating
+  model clients. The [handbook](docs/en/user-guide.md) explains how to
+  configure Node with the path to an entry script.
+- **Linux security notice.** For two distinct project paths that differ
+  only in case, a ZIP could include review data from the other project.
+  Deleting one review could affect both. New reviews stay separate.
+  Earlier data remains locked until explicitly confirmed. You can
+  [check it locally or start a separate review](docs/en/user-guide.md#earlier-reviews-on-linux).
+
 ## 0.1.0-alpha.1 · First source alpha
 
 This version takes you from your first question about the code to your
@@ -28,9 +41,9 @@ describes what we tested and where the limits are.
 
 ### Before your first project
 
-The [source build](docs/en/build-from-source.md) has been checked on
-macOS with Apple Silicon. There are no prebuilt app downloads. Windows,
-Linux and Intel Macs are untested.
+For the first public revision `f80a49d` we checked the [source build](docs/en/build-from-source.md)
+on macOS with Apple silicon. Windows, Linux and Intel Macs were untested
+at that point. There were no prebuilt app downloads.
 
 Review data and project ZIPs are unencrypted. Data formats may change
 during the alpha. Future versions may be unable to read older review

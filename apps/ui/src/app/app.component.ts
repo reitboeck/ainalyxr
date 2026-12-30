@@ -1,3 +1,5 @@
+import type { EarlierProject } from "../../../../packages/core/src/origin-contract.js";
+import { OriginComponent } from "./origin.component.js";
 import { InlineActionDirective } from "./inline-action.directive.js";
 import { pointName } from "./names.js";
 import { PracticeComponent } from "./practice.component.js";
@@ -118,7 +120,7 @@ const count = (n: number) => n.toLocaleString(T().common.locale);
   providers: [{ provide: VerdictDrafts, useFactory: () => new VerdictDrafts() }],
   host: { "(window:beforeunload)": "warnDrafts($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [InlineActionDirective, PracticeComponent, StepHelpComponent, InterviewComponent, PlanExclusionsComponent, CycleSelectComponent, LogoComponent, IconComponent, ProjectsComponent, PromptsComponent, NotesComponent, ReportComponent, OverviewComponent, FileViewComponent, AgentsComponent, ChoiceComponent, HeldComponent, ProgressComponent, StartComponent, StatusComponent, OutlineComponent, AboutComponent, MapComponent, ClassificationComponent, FollowComponent, EnvironmentComponent, FrameComponent, FrameFollowComponent, ReviewComponent, MarkComponent, ClosingComponent, RuleComponent, HandbookComponent, PathComponent, UsageComponent],
+  imports: [InlineActionDirective, PracticeComponent, StepHelpComponent, InterviewComponent, PlanExclusionsComponent, CycleSelectComponent, LogoComponent, IconComponent, OriginComponent, ProjectsComponent, PromptsComponent, NotesComponent, ReportComponent, OverviewComponent, FileViewComponent, AgentsComponent, ChoiceComponent, HeldComponent, ProgressComponent, StartComponent, StatusComponent, OutlineComponent, AboutComponent, MapComponent, ClassificationComponent, FollowComponent, EnvironmentComponent, FrameComponent, FrameFollowComponent, ReviewComponent, MarkComponent, ClosingComponent, RuleComponent, HandbookComponent, PathComponent, UsageComponent],
   templateUrl: "./app.component.html",
   styleUrl: "./app.component.css",
 })
@@ -1233,6 +1235,7 @@ export class AppComponent implements OnInit, OnDestroy {
         }
         const pack = await call<ExportPack>("GET", `/api/export?id=${encodeURIComponent(id)}`);
         const bytes = Uint8Array.from(atob(pack.data), (c) => c.charCodeAt(0));
+        await call("POST", "/api/export/check", { id, token: pack.token });
         const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
         const link = document.createElement("a");
         link.href = url;
@@ -1275,7 +1278,30 @@ export class AppComponent implements OnInit, OnDestroy {
    * previous project open until the new one is read (decision 19): if opening fails
    * or is cancelled, the view comes back as it was, and what changed meanwhile is asked for.
    */
+  readonly earlier = signal<EarlierProject | null>(null);
+  private checkingOrigin = false;
+
+  finishOrigin(root: string | null) {
+    this.earlier.set(null);
+    if (root) this.openStored(root);
+    void this.guard(() => this.loadProjects());
+  }
+
   openProject(): void {
+    if (this.checkingOrigin || this.loading() || this.earlier() || this.interview()?.active()) return;
+    const path = this.path();
+    this.checkingOrigin = true;
+    void this.guard(async () => {
+      try {
+        const earlier = await call<EarlierProject | null>("POST", "/api/origin", { action: "check", path });
+        if (this.path() !== path) return;
+        if (earlier) this.earlier.set(earlier);
+        else this.openCheckedProject();
+      } finally { this.checkingOrigin = false; }
+    });
+  }
+
+  private openCheckedProject(): void {
     if (this.interview()?.active() || !this.drafts.mayLeave()) return;
     const path = this.path();
     const before = this.summary() ? this.shown() : null;

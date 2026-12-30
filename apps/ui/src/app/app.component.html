@@ -417,7 +417,7 @@
     @if (!reading()) {
       <h2 class="recent">{{ t.shell.top.recent }}</h2>
       @if (projectsNote(); as note) { <p class="note" role="status">{{ note }}</p> }
-      <av-projects [list]="projectList()" [busy]="projectsBusy() || loading()" (open)="openStored($event)" (exported)="exportProject($event)" (deleted)="deleteProject($event)" />
+      <av-projects (inspect)="earlier.set($event)" [list]="projectList()" [busy]="projectsBusy() || loading()" (open)="openStored($event)" (exported)="exportProject($event)" (deleted)="deleteProject($event)" />
     }
   </div>
 }
@@ -441,12 +441,16 @@
   }
 </footer>
 
+@if (earlier(); as previous) {
+  <av-origin [item]="previous" (done)="finishOrigin($event)" />
+}
+
 @if (showProjects()) {
   <div class="veil" (click)="showProjects.set(false)">
     <div class="dialog wide" role="dialog" aria-modal="true" [attr.aria-label]="t.shell.top.recent" (click)="$event.stopPropagation()">
       <h2 class="recent">{{ t.shell.top.recent }}</h2>
       @if (projectsNote(); as note) { <p class="note" role="status">{{ note }}</p> }
-      <av-projects [list]="projectList()" [busy]="projectsBusy() || loading()" (open)="openStored($event)" (exported)="exportProject($event)" (deleted)="deleteProject($event)" />
+      <av-projects (inspect)="earlier.set($event)" [list]="projectList()" [busy]="projectsBusy() || loading()" (open)="openStored($event)" (exported)="exportProject($event)" (deleted)="deleteProject($event)" />
       <div class="buttons"><button (click)="showProjects.set(false)">{{ t.shell.dialog.close }}</button></div>
     </div>
   </div>

@@ -123,13 +123,13 @@ describe("read-only state comparison", () => {
     expect((await q.states()).revision).toBe(h.revision);
   });
 
-  it.skipIf(process.platform === "win32")("refuses symlinks, including linked parents inside the second folder", async () => {
+  it("refuses symlinks, including linked parents inside the second folder", async () => {
     const { q, file } = await change();
     const read = () => q.compareFile({ ...file, folders: [backup, ""] });
     await rm(join(backup, "src"), { recursive: true });
     await mkdir(join(backup, "data"));
     await writeFile(join(backup, "data/a.py"), old);
-    await symlink("data", join(backup, "src"));
+    await symlink(join(backup, "data"), join(backup, "src"), process.platform === "win32" ? "junction" : "dir");
     expect((await read()).left.problem).toBe("excluded");
     await rm(join(backup, "src"));
     await mkdir(join(backup, "src"));

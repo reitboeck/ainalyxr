@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, utilityPr
 import { channels, MENU_ITEMS, pdfOptions, readProjectId, readRequest, reportName, type CallAnswer, type FromHost, type ToHost } from "./contract.js";
 import { allowedPermission, assetPath, contentType, entryUrl, isOwnPage, scheme, staysInside, webPreferences } from "./security.js";
 import { searchPath } from "./shell-path.js";
+import { suggestedPath } from "./save.js";
 import { D, setDesktopLanguage } from "./texts.js";
 
 /** The desktop shell: a window, the service host beside it, and the checks between them. */
@@ -119,17 +120,21 @@ function listen(): void {
     if (id === null || !window) return { ok: false, error: D().refused };
     const pack = await host.ask({ kind: "call", request: { method: "GET", path: `/api/export?id=${id}`, body: null } });
     if (!pack.ok) return pack;
-    const { name, data, files } = pack.data as { name: string; data: string; files: number };
-    const { canceled, filePath } = await dialog.showSaveDialog(window, {
-      title: D().dialogs.exportProject.title, buttonLabel: D().dialogs.exportProject.button, defaultPath: join(app.getPath("documents"), name), filters: [{ name: D().dialogs.exportProject.filter, extensions: ["zip"] }],
-    });
-    if (canceled || !filePath) return { ok: true, data: null };
+    const { name, data, files, token } = pack.data as { token: string; name: string; data: string; files: number };
     try {
+      const { canceled, filePath } = await dialog.showSaveDialog(window, {
+        title: D().dialogs.exportProject.title, buttonLabel: D().dialogs.exportProject.button,
+        defaultPath: suggestedPath(name, () => app.getPath("documents")),
+        filters: [{ name: D().dialogs.exportProject.filter, extensions: ["zip"] }],
+      });
+      if (canceled || !filePath) return { ok: true, data: null };
+      const valid = await host.ask({ kind: "call", request: { method: "POST", path: "/api/export/check", body: { id, token } } });
+      if (!valid.ok) return valid;
       await writeFile(filePath, Buffer.from(data, "base64"));
+      return { ok: true, data: { path: filePath, files } };
     } catch (error) {
       return { ok: false, error: D().notSaved(error instanceof Error ? error.message : String(error)) };
     }
-    return { ok: true, data: { path: filePath, files } };
   });
   // The window shows the report only for print media; what is printed is the window as it is.
   ipcMain.handle(channels.savePdf, async (event, check: unknown): Promise<CallAnswer> => {
@@ -145,17 +150,21 @@ function listen(): void {
     } catch (error) {
       return { ok: false, error: D().noPdf(error instanceof Error ? error.message : String(error)) };
     }
-    const { canceled, filePath } = await dialog.showSaveDialog(window, {
-      title: D().dialogs.report.title, buttonLabel: D().dialogs.report.button, defaultPath: join(app.getPath("documents"), reportName(root, new Date().toISOString().slice(0, 10), D().reportFile)),
-      filters: [{ name: D().dialogs.report.filter, extensions: ["pdf"] }],
-    });
-    if (canceled || !filePath) return { ok: true, data: null };
     try {
+      const name = reportName(root, new Date().toISOString().slice(0, 10), D().reportFile);
+      const { canceled, filePath } = await dialog.showSaveDialog(window, {
+        title: D().dialogs.report.title, buttonLabel: D().dialogs.report.button,
+        defaultPath: suggestedPath(name, () => app.getPath("documents")),
+        filters: [{ name: D().dialogs.report.filter, extensions: ["pdf"] }],
+      });
+      if (canceled || !filePath) return { ok: true, data: null };
+      const valid = await host.ask({ kind: "call", request });
+      if (!valid.ok) return valid;
       await writeFile(filePath, pdf);
+      return { ok: true, data: { path: filePath } };
     } catch (error) {
       return { ok: false, error: D().notSaved(error instanceof Error ? error.message : String(error)) };
     }
-    return { ok: true, data: { path: filePath } };
   });
 }
 

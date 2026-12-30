@@ -207,6 +207,8 @@ export const de = {
     lmStudio: (base: string, models: number): string => `angebunden über ${base}, ${models} Sprachmodell${models === 1 ? "" : "e"}`,
     connected: "angebunden",
     ownClient: "Eingestellter Client",
+    noWindowsExecutable: "Keine direkt ausführbare claude.exe gefunden. Prüfe den Suchpfad oder konfiguriere eine EXE-Datei und starte ainalyxr neu.",
+    windowsScript: "Dieses Startskript lässt sich nicht direkt aufrufen. Verwende eine EXE-Datei oder konfiguriere Node mit dem Pfad zum Clientskript.",
     further: "weitere Installation, wird nicht benutzt",
     notConnected: "gefunden, von ainalyxr nicht angebunden",
   },
@@ -262,6 +264,8 @@ export const de = {
     versionText: "Die Fassung ist ein Text.",
   },
   store: {
+    originChanged: "Die Prüfdaten haben sich geändert. Prüfe den aktuellen Stand erneut.",
+    uncertainPath: "Für die früheren Prüfdaten fehlt eine bestätigte Zuordnung zu einem eindeutigen Projektpfad. Prüfe unter „Zuletzt geöffnet“ die Herkunft oder beginne getrennt neu.",
     unknownProject: "Unbekanntes Projekt.",
     /** In the table of contents of an export (inhalt.json); its keys stay German in every language. */
     exportHint: "Das unverschlüsselte Projekt-ZIP kopiert keine Dateien aus dem geprüften Verzeichnis. Es enthält den Projektpfad und kann Codezitate, frühere KI-Aussagen, Notizen, Testbelege, übernommene Projektangaben und den vollständigen Klärungsverlauf einschließlich zurückgezogener Kurztexte enthalten. Für Sachfragen im Prüfbogen und PDF gelten engere Freigaben. Private Urteilsentwürfe bleiben im Fenster. Prüfe vor der Weitergabe, wer den gesamten Inhalt erhalten darf. Der Verlauf enthält auch ersetzte offene Befunde, zurückgenommene Hinweise und Folgeprüfungen. Die Katalogdateien selbst sind nicht enthalten.",

@@ -74,7 +74,7 @@ built on them:
 
 ## Development setup
 
-Tested on macOS arm64 with Node.js 24.15.0 and 26.8.1 and pnpm 11.24.0.
+The [platform checks](docs/en/project-status.md) used Node.js 24.15.0 and 26.8.1 with pnpm 11.24.0.
 Node 25 is excluded. Follow
 [Build from source](docs/en/build-from-source.md). Before you open a pull request:
 

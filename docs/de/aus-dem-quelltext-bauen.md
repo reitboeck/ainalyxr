@@ -4,9 +4,10 @@
 
 ## Was du brauchst
 
-Der geprüfte Weg gilt für macOS auf Apple Silicon (arm64). Getestet wurden
-Node.js 24.15.0 und 26.8.1 mit pnpm 11.24.0. Windows, Linux und Intel-Macs
-sind ungeprüft. Für die Alpha ist nur Quelltext vorgesehen.
+Die [geprüften Systeme](projektstand.md) umfassen macOS auf Apple Silicon,
+Windows 11 Pro und Server 2025 auf x64 sowie Ubuntu auf x64 und ARM64. Verwende den
+Quelltext mit den [Plattformkorrekturen](../../CHANGELOG.de.md).
+Getestet wurden Node.js 24.15.0 und 26.8.1 mit pnpm 11.24.0.
 
 - Die [Paketdatei](../../package.json) erlaubt Node.js 24 ab 24.15.0 oder
   Node.js ab 26.0.0. Node 25 ist ausgeschlossen. Die Versionsgrenzen sind
@@ -17,6 +18,10 @@ sind ungeprüft. Für die Alpha ist nur Quelltext vorgesehen.
   Node 25 separat installiert.
 - Git für die Tests, die Xcode-Kommandozeilenwerkzeuge unter macOS und
   für die vollständige PDF-Abnahme `pdftotext` aus Poppler.
+- Unter Windows muss das Testkonto symbolische Links anlegen können.
+  Für die PDF-Textprüfung muss `pdftotext.exe` im Suchpfad liegen.
+  Für die Desktop-Abnahme brauchst du eine grafische Sitzung. Lies unter
+  Ubuntu 24.04 vorab den Hinweis zur Sandbox im Abschnitt „Die Desktop-App starten“.
 - Die Installation und der erste Desktop-Start oder Paketbau können Pakete
   und die Electron-Laufzeit herunterladen. Die Tests brauchen kein Modellkonto.
   Für eigene Modellanfragen brauchst du Claude Code, die Codex-CLI oder LM Studio.
@@ -72,17 +77,29 @@ Zwei Umgebungsvariablen ändern die Vorgaben:
 | `AINALYXR_PORT` | `4310` | der Port des Dienstes |
 | `AINALYXR_DATA` | `~/.ainalyxr` | der Datenordner |
 
-Mit einem eigenen Datenordner probierst du etwas aus, ohne deine echten Prüfungen
-anzufassen:
+Verwende für eine Probe mit getrennten Prüfdaten ein neues Terminal.
+
+**macOS und Linux**
 
 ```shell
 probe=$(mktemp -d) && AINALYXR_DATA="$probe" AINALYXR_PORT=4311 pnpm start
 ```
 
-Für diese Probe öffnest du `http://127.0.0.1:4311`. Mit `Ctrl+C` im Terminal
-beendest du den Dienst. Der Probeordner bleibt danach bestehen. Mit
-`printf '%s\n' "$probe"` siehst du seinen Pfad im selben Terminal.
-Der Datenordner enthält unverschlüsselte Prüfdaten.
+**Windows (PowerShell)**
+
+```powershell
+$probe = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $probe -ErrorAction Stop
+$env:AINALYXR_DATA = $probe
+$env:AINALYXR_PORT = '4311'
+pnpm start
+```
+
+Öffne `http://127.0.0.1:4311`. Beende den Dienst mit `Ctrl+C`. Den Pfad zum
+Probeordner zeigen `printf '%s\n' "$probe"` (macOS, Linux) oder
+`Write-Output $probe` (PowerShell) im selben Terminal.
+Die unverschlüsselten Prüfdaten bleiben dort erhalten. Schließe das
+Terminal, damit die PowerShell-Einstellungen für diese Probe enden.
 
 ### Erster Durchgang ohne Modell
 
@@ -109,6 +126,17 @@ pnpm desktop
 Startet die Electron-Hülle aus dem Build. Sie nimmt dieselbe Logik des Dienstes wie der
 Browser, öffnet aber keinen Port: Der Dienst läuft in einem eigenen Hilfsprozess neben dem
 Fenster, und beide reden über die IPC von Electron.
+
+**Ubuntu 24.04.** Die Desktop-App benötigt eine funktionierende
+Electron-Sandbox. Wenn Electron beim Start einen Fehler zum
+`SUID sandbox helper` meldet, kann AppArmor die nötigen
+Benutzernamensräume einschränken. Lass die Systemadministration
+prüfen, ob ein passendes [AppArmor-Profil für die konkrete
+Programmdatei](https://documentation.ubuntu.com/release-notes/24.04/)
+vertretbar ist. Bei einem Versionswechsel kann sich der Pfad ändern.
+Lass die Sandbox und den systemweiten Schutz eingeschaltet.
+Du kannst den lokalen Browserdienst mit `pnpm start` unabhängig
+vom Electron-Fenster nutzen.
 
 Auf dem geprüften Mac meldete Electron 44 beim Start aus dem Quelltext
 und bei der Desktop-Abnahme gelegentlich `sandbox_extension_issue_file failed`

@@ -278,6 +278,27 @@ Dateinamen und gespeicherte Schlüssel sind deutsch und bleiben es in jeder Spra
 Jedes Ergebnis ist an den SHA-256 der Dateien gebunden, auf denen es beruht. Eine
 geänderte Datei macht es veraltet. Nichts wird zurückgesetzt oder übernommen.
 
+Auf Linux leitet [project-origin.ts](../../../apps/service/src/project-origin.ts)
+neue Kennungen aus `linux`, einem Nullbyte und dem von Node absolut
+aufgelösten Pfad in exakter Schreibweise ab. Die Prüfung hinterlegt den
+Pfad in `.origin`. Auch ganz kleingeschriebene Pfade bleiben von der
+früheren Kennung getrennt.
+
+Bei der alten Kennung belegen selbst übereinstimmende Angaben in
+`opened.json` und `project.json` nur ein mögliches Ziel. Die normale
+Projektliste, Öffnen und Zugriffe über die Kennung trennen ungeklärte
+Bestände von aktiven Prüfungen. Die lokale Sichtung liefert ein
+Dateiverzeichnis und auf Wunsch einzelne Textseiten. Sie lädt keine
+Projektsitzung. Vor der Bestätigung vergleicht der Dienst unter Sperre
+erneut den gesamten Inhalt einschließlich der nur im ZIP sichtbaren
+Dateien. Er legt den Nachweis neben dem Ziel ab und aktiviert ihn erst
+durch Umbenennen des Ordners nach `projects/verified/<id>`. Nachweis,
+Zielpfad, Kennung, Gerät und Ordneridentität müssen zusammenpassen.
+Die Historie behält ihre Kennung. Eine spätere Ablage am alten Ort
+bleibt ungeklärt. Der getrennte Neustart nutzt die neue Kennung und
+übernimmt keine Altinhalte. Nachweise gehen nicht ins ZIP. Vor der
+Ausgabe wird der vorbereitete Stand erneut geprüft.
+
 ### Prüfstände und Verlauf
 
 [project-history.ts](../../../apps/service/src/project-history.ts) koordiniert

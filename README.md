@@ -16,8 +16,13 @@ Trace a promise into the code, check AI claims against the evidence
 and explain your own decision.
 
 **Source alpha `0.1.0-alpha.1`** · [Project status](docs/en/project-status.md) ·
-[Build on macOS with Apple silicon](docs/en/build-from-source.md)
-· No app downloads. Windows, Linux and Intel Macs are untested.
+[Build from source](docs/en/build-from-source.md)
+· Automated checks on macOS (Apple silicon), Windows x64 and Ubuntu x64. No app downloads.
+
+**Already used ainalyxr on Linux?** If you opened two distinct project folders
+such as `Atelier` and `atelier`, notes and checkpoints may appear under the
+wrong project. **Before deleting, exporting or sharing anything**,
+[back up and check earlier reviews](docs/en/user-guide.md#earlier-reviews-on-linux).
 
 [Visual walkthrough](docs/en/rundgang.md) · [What we learned from our reviews](docs/en/prueferfahrungen.md) · [User guide](docs/en/user-guide.md)
 

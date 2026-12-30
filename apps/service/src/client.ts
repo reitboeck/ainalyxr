@@ -34,6 +34,8 @@ export type Report = (news: { phase: Phase; text?: string } | null) => void;
 
 export interface ClientOptions {
   readonly command: string;
+  /** Automatic Windows discovery binds both status checks and calls to one executable. */
+  readonly windowsExecutable?: string | null;
   /** Arguments placed before the client's own; lets a test start a stand-in through Node. */
   readonly leadingArgs?: readonly string[];
   readonly model: string;
@@ -43,6 +45,9 @@ export interface ClientOptions {
   /** Ends the call; nothing of its answer is used. */
   readonly signal?: AbortSignal;
 }
+
+// A configured JS entry point belongs in leadingArgs after the Node executable.
+export const windowsScript = (command: string) => /\.(cmd|bat|ps1|[cm]?js)$/i.test(command);
 
 export function clientOptions(env: NodeJS.ProcessEnv): ClientOptions {
   return {
@@ -58,6 +63,9 @@ export async function runClient(prompt: string, options: ClientOptions, report: 
   beforePrompt?: () => Promise<void>): Promise<ClientRun> {
   const { signal } = options;
   signal?.throwIfAborted();
+  const command = options.windowsExecutable === undefined ? options.command : options.windowsExecutable;
+  if (command === null) throw new Error(S().agents.noWindowsExecutable);
+  if (process.platform === "win32" && windowsScript(command)) throw new Error(S().agents.windowsScript);
   const folder = await mkdtemp(join(tmpdir(), "ainalyxr-call-"));
   let told = false;
   try {
@@ -65,7 +73,7 @@ export async function runClient(prompt: string, options: ClientOptions, report: 
     signal?.throwIfAborted();
     const stdout = await new Promise<string>((resolve, reject) => {
       const child = track(spawn(
-        options.command,
+        command,
         [...(options.leadingArgs ?? []), "-p", "--model", options.model, ...(options.effort ? ["--effort", options.effort] : []), "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"],
         { cwd: folder, stdio: ["pipe", "pipe", "ignore"], windowsHide: true },
       ), signal);
@@ -77,7 +85,7 @@ export async function runClient(prompt: string, options: ClientOptions, report: 
       child.stdout.on("data", (chunk: Buffer) => stream.add(chunk));
       child.on("error", (error) => {
         clearTimeout(timer);
-        reject(new Error(S().client.noStart(options.command, error.message)));
+        reject(new Error(S().client.noStart(command, error.message)));
       });
       child.on("close", () => {
         clearTimeout(timer);

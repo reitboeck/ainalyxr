@@ -14,6 +14,7 @@ export const agents: typeof de = {
   inTerminal: (hint) => `In the terminal: ${hint}`,
   badgeUsed: "connected",
   badgeNotFound: "not found",
+  badgeUnused: "not connected",
   badgeUnknown: "not known",
   alsoFound: (n) => (n === 1 ? "Also found, not used by ainalyxr:" : `Also found ${n} installations, not used by ainalyxr:`),
   alsoFoundNote: (name) => `ainalyxr calls only the installation above. In the terminal the command may mean another one; which, depends on the search order (PATH) there. To sign in for ainalyxr, use the command with the full path that ${name} gives here.`,

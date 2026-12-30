@@ -1,8 +1,8 @@
 import type { LiveSection, ReviewBasis, ReviewReads, ReviewQueries } from "@ainalyxr/core";
 import { homedir } from "node:os";
 import { reviewKey, isLang, language, promptTemplates, readRunLimit, RUN_LIMIT_MAX, setLanguage, stateSummary, type Lang } from "@ainalyxr/core";
-import { detectAgents, findCodex, type AgentInfo, type Machine } from "./agents.js";
-import { clientOptions } from "./client.js";
+import { detectAgents, findClaude, findCodex, type AgentInfo, type Machine } from "./agents.js";
+import { clientOptions, windowsScript } from "./client.js";
 import { codexHome } from "./codex.js";
 import { Connectors, withSignal } from "./connectors.js";
 import { lmStudioOptions } from "./lmstudio.js";
@@ -13,7 +13,7 @@ import { isMode, isScheme, SettingsStore, type SettingsView } from "./settings.j
 import { readWriteRequest } from "./review-store.js";
 import { validScope } from "./project-settings.js";
 import { PracticeService } from "./practice.js";
-import { dataRoot, ProjectStore, projectId } from "./store.js";
+import { dataRoot, ProjectStore, projectId, projectDirectory } from "./store.js";
 import { S } from "./texts/index.js";
 
 /**
@@ -64,9 +64,14 @@ export class Application {
   }
 
   static async create(env: NodeJS.ProcessEnv): Promise<Application> {
-    const machine = { path: env["PATH"] ?? "", home: homedir(), platform: process.platform };
-    const client = clientOptions(env);
-    const codexCommand = env["AINALYXR_CODEX"] ?? await findCodex(machine);
+    const configured = env["AINALYXR_CODEX"];
+    const script = process.platform === "win32" && configured && windowsScript(configured);
+    const machine: Machine = { path: env["PATH"] ?? env["Path"] ?? "", home: homedir(), platform: process.platform,
+      ...(script ? { codexScript: configured } : {}) };
+    const options = clientOptions(env);
+    const client = machine.platform === "win32" && options.command === "claude"
+      ? { ...options, windowsExecutable: await findClaude(machine) } : options;
+    const codexCommand = script ? null : configured ?? await findCodex(machine);
     const connectors = new Connectors({
       client,
       codex: codexCommand === null ? null : {
@@ -118,7 +123,7 @@ export class Application {
 
   private opened(): Project {
     if (!this.project) throw new Refusal(409, S().application.noProject);
-    if (this.deleting !== null && this.deleting === projectId(this.project.root)) throw new Refusal(409, S().application.deleting);
+    if (this.deleting !== null && this.deleting === this.project.id) throw new Refusal(409, S().application.deleting);
     return this.project;
   }
 
@@ -160,9 +165,11 @@ export class Application {
         summary = await project.summary();
       }
       abort.signal.throwIfAborted();
+      await this.checkAssignment(project);
+      abort.signal.throwIfAborted();
       this.project = project;
       this.projects.add(project);
-      const visit = await project.visit(undefined, (at) => this.store.opened(project.root, at));
+      const visit = await project.visit(undefined, (at) => this.store.opened(project.id, project.root, at));
       return { ...summary, visit, elsewhere: this.elsewhere(), lang: { shown: language(), bound: project.boundLanguage } };
     } catch (error) {
       setLanguage(before);
@@ -190,7 +197,7 @@ export class Application {
    * project goes with it, so that nothing writes there again.
    */
   private async delete(id: string): Promise<unknown> {
-    const opened = [...this.projects].filter((p) => projectId(p.root) === id);
+    const opened = [...this.projects].filter((p) => p.id === id);
     if (opened.some((p) => p.jobList().some((job) => job.status === "running"))) {
       throw new Refusal(409, S().application.deleteRunning);
     }
@@ -227,6 +234,12 @@ export class Application {
     throw new Refusal(404, S().application.noSuchJob);
   }
 
+  private async checkAssignment(project: Project) {
+    if (process.platform !== "linux" || project.id === projectId(project.root)) return;
+    const dir = await projectDirectory(dataRoot(this.env), project.root);
+    if (!await project.usesFolder(dir)) throw new Refusal(409, S().store.originChanged);
+  }
+
   async call(method: string, path: string, query: URLSearchParams, input: Record<string, unknown>): Promise<unknown> {
     const route = `${method} ${path}`;
     if (route === "POST /api/practice" && Object.keys(input).length === 1 && !query.size) {
@@ -235,6 +248,13 @@ export class Application {
     if ("practice" in input) throw new Refusal(400, S().project.stateChanged);
     const release = typeof input["release"] === "string" ? input["release"] : null;
     const edit = (project: Project) => ({ token: text(input["token"], "token"), isOpen: () => project === this.opened() });
+    // Existing windows must not keep using an invalidated assignment. Leave recovery routes available.
+    const current = this.project;
+    if (process.platform === "linux" && current && current.id !== projectId(current.root) &&
+        !["POST /api/open", "POST /api/close", "POST /api/cancel", "POST /api/origin", "GET /api/projects"].includes(route)) {
+      await this.checkAssignment(current);
+      if (current !== this.project) throw new Refusal(409, S().store.originChanged);
+    }
     switch (route) {
       case "GET /api/project":
         return this.project ? await this.summary() : null;
@@ -391,7 +411,7 @@ export class Application {
       case "POST /api/notes": {
         const project = this.opened();
         const { version, project: id, ...change } = input;
-        if (id !== projectId(project.root)) throw new Refusal(409, S().project.noteConflict);
+        if (id !== project.id) throw new Refusal(409, S().project.noteConflict);
         await project.changeNotes(change, typeof version === "string" ? version : undefined, () => project === this.opened());
         return await this.summary();
       }
@@ -409,7 +429,7 @@ export class Application {
         const revision = input["revision"];
         if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) throw conflict();
         const expected = { project: text(input["project"], "project"), revision, basis: text(input["basis"], "basis") };
-        if (expected.project !== projectId(project.root)) throw conflict();
+        if (expected.project !== project.id) throw conflict();
         if (path === "/api/support/details") {
           const result = await project.supportDetails(expected);
           if (project !== this.project) throw conflict();
@@ -467,11 +487,16 @@ export class Application {
       case "GET /api/prompts":
         // The fixed prompts with placeholders; they hold nothing of a project and need none open.
         return promptTemplates();
+      case "POST /api/origin":
+        return await this.store.origin(input);
       case "GET /api/projects":
-        return { projects: await this.store.list(), current: this.project ? projectId(this.project.root) : null };
+        return { ...await this.store.listWithEarlier(), current: this.project ? this.project.id : null };
+      case "POST /api/export/check":
+        await this.store.checkExport(text(input["id"], "id"), text(input["token"], "token"));
+        return { current: true };
       case "GET /api/export": {
         const pack = await this.store.export(text(query.get("id"), "id"));
-        return { name: pack.name, files: pack.files, bytes: pack.data.length, data: pack.data.toString("base64") };
+        return { name: pack.name, token: pack.token, files: pack.files, bytes: pack.data.length, data: pack.data.toString("base64") };
       }
       case "POST /api/delete":
         return await this.delete(text(input["id"], "id"));

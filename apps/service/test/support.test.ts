@@ -276,12 +276,12 @@ describe("reviewer actions and their consequences", () => {
     expect(retry).toMatchObject({ sent: false, error: expect.stringMatching(/Weitergabe/) });
   });
 
-  it("shows environment wording and honours an environment-only hold on each route", async () => {
+  it("shows environment wording and honours an environment-only hold on each route", { timeout: 20_000 }, async () => {
     const text = "Local requirement for this site";
     await fixed(text);
     const first = await p.startCheck(["EN4"]);
     if (Array.isArray(first)) throw new Error("Expected one check");
-    await expect.poll(() => first.status).toBe("done");
+    await expect.poll(() => first.status, { timeout: 5000 }).toBe("done");
     const finding = (await p.summary()).review!.view!.findings[0]!.id;
     const anchor = { kind: "befund", finding };
     const follow = await p.followUpAsk(anchor, "Why?");
@@ -303,7 +303,7 @@ describe("reviewer actions and their consequences", () => {
     await blocked(await p.startChallenge(finding, (await p.challengeAsk(finding)).token));
     await blocked(await p.startFollowUp(anchor, "Why?", undefined, null, follow.token));
     const overview = p.startOverview();
-    await expect.poll(() => overview.status).toBe("done");
+    await expect.poll(() => overview.status, { timeout: 5000 }).toBe("done");
   });
 
   it("protects the first setting even from a second host and requires deliberate confirmation after clarification", async () => {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -8,6 +9,7 @@ import { Connectors } from "../src/connectors.js";
 import { Project } from "../src/project.js";
 import { projectId } from "../src/store.js";
 import { withProjectLock } from "../src/project-storage.js";
+import { unzip } from "./unzip.js";
 
 let base: string, root: string, dir: string, settings: string;
 const client = new Connectors({ client: { command: process.execPath, leadingArgs: [resolve(import.meta.dirname, "stand-in.mjs")], model: "m", timeoutMs: 20000 } });
@@ -29,6 +31,82 @@ afterEach(async () => {
   setLanguage("de");
   vi.restoreAllMocks();
   await rm(base, { recursive: true, force: true });
+});
+
+describe.runIf(process.platform === "linux")("case-sensitive project identity", () => {
+  const oldId = (path: string) => createHash("sha256").update(path.toLowerCase()).digest("hex").slice(0, 16);
+  it("keeps projects differing only by case separate before the first settings change", async () => {
+    const app = await Application.create(env());
+    const upper = join(base, "Atelier"), lower = join(base, "atelier");
+    for (const path of [upper, lower]) await mkdir(path);
+    const visit = async (path: string) => await app.call("POST", "/api/open", none, { path }) as {
+      history: { project: string }; notes: { list: { text: string }[] };
+    };
+    const first = await visit(upper);
+    const add = { project: first.history.project, add: { anchor: { kind: "project" }, text: "First only" } };
+    await app.call("POST", "/api/notes", none, add);
+    const second = await visit(lower);
+    expect(second.notes.list).toEqual([]);
+    expect(second.history.project).not.toBe(first.history.project);
+    await expect(app.call("POST", "/api/notes", none, add)).rejects.toThrow(/Notiz/);
+    expect((await visit(upper)).notes.list.map(n => n.text)).toEqual(["First only"]);
+  });
+
+  it.each(["opened.json", "project.json"])("retains an earlier ID from %s only after checking origin, with a separate lowercase sibling", async (file) => {
+    const upper = join(base, "Archive"), lower = join(base, "archive");
+    const id = oldId(upper);
+    const old = join(base, "data", "projects", id);
+    for (const path of [upper, lower, old]) await mkdir(path);
+    await writeFile(join(old, file), JSON.stringify(file === "project.json"
+      ? { ...baseSettings(), root: upper } : { root: upper, at: new Date().toISOString() }));
+    const app = await Application.create(env());
+    const visit = (path: string) => app.call("POST", "/api/open", none, { path });
+    const origin = (action: string, path: string, more = {}) => app.call("POST", "/api/origin", none, { action, path, id, ...more });
+    await expect(visit(lower)).rejects.toThrow();
+    await origin("separate", lower);
+    await expect(visit(upper)).rejects.toThrow();
+    const inspected = await origin("inspect", upper) as { token: string };
+    await origin("confirm", upper, { token: inspected.token, confirmed: true });
+    expect(await visit(lower)).toMatchObject({ history: { project: projectId(lower) } });
+    expect(projectId(lower)).not.toBe(id);
+    const earlier = await Project.open(upper, client, env());
+    await earlier.saveState("Original");
+    const journal = join(base, "data", "projects", "verified", id, "review.json");
+    const bytes = await readFile(journal);
+    expect(await visit(upper)).toMatchObject({ history: { project: id } });
+    expect(await app.call("GET", "/api/projects", none, {})).toMatchObject({ current: id });
+    await app.call("POST", "/api/notes", none, { project: id, add: { anchor: { kind: "project" }, text: "Old" } });
+    const reopened = await Project.open(upper, client, env());
+    const h = await reopened.states();
+    expect(h.project).toBe(id);
+    expect(await reopened.compare({ ...h, left: h.states[0]!.id, right: null })).toMatchObject({ project: id });
+    expect(await visit(lower)).toMatchObject({ notes: { list: [] } });
+    expect(await readFile(journal)).toEqual(bytes);
+    await expect(readFile(join(base, "data", "projects", projectId(upper), "opened.json"))).rejects.toMatchObject({ code: "ENOENT" });
+    const archive = async (id: string) => {
+      const pack = await app.call("GET", "/api/export", new URLSearchParams({ id }), {}) as { data: string };
+      return unzip(Buffer.from(pack.data, "base64"));
+    };
+    expect((await archive(id)).get("daten/notes.json")?.toString()).toContain('"Old"');
+    expect((await archive(projectId(lower))).has("daten/notes.json")).toBe(false);
+    expect(await app.call("POST", "/api/delete", none, { id: projectId(lower) })).toMatchObject({ closed: true });
+    expect(await visit(upper)).toMatchObject({ notes: { list: [{ text: "Old" }] } });
+    expect(await app.call("POST", "/api/delete", none, { id })).toMatchObject({ closed: true });
+    expect(await visit(upper)).toMatchObject({ notes: { list: [] }, history: { project: projectId(upper) } });
+  });
+
+  it.each(["unknown", "conflict", "broken", "duplicate"])("stops before changing an ambiguous legacy folder (%s)", async (kind) => {
+    const old = join(base, "data", "projects", oldId(root));
+    await mkdir(old);
+    await writeFile(join(old, "notes.json"), "untouched");
+    if (kind !== "unknown") await writeFile(join(old, "opened.json"), JSON.stringify({ root }));
+    if (kind === "conflict") await writeFile(join(old, "project.json"), JSON.stringify({ ...baseSettings(), root: join(base, "Project") }));
+    if (kind === "broken") await writeFile(join(old, "project.json"), "{");
+    if (kind !== "duplicate") await rm(dir, { recursive: true });
+    await expect(open()).rejects.toThrow(/eindeutigen Projektpfad/);
+    expect(await readFile(join(old, "notes.json"), "utf8")).toBe("untouched");
+    await expect(readFile(join(old, "besuch.json"))).rejects.toMatchObject({ code: "ENOENT" });
+  });
 });
 
 describe("project settings", () => {

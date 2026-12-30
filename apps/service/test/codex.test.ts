@@ -47,8 +47,11 @@ describe("calling Codex", () => {
     }
   });
 
-  it("sends nothing when a tool is left that can act, or when that cannot be seen", async () => {
+  it("sends nothing when a tool is left that can act", async () => {
     await expect(runCodex("geheim", choice, options("tools"))).rejects.toThrow(/Nicht gesendet: .*exec/);
+  });
+
+  it("sends nothing when the available tools cannot be determined", async () => {
     await expect(runCodex("geheim", choice, options("silent"))).rejects.toThrow(/Nicht gesendet: .*nicht feststellen/);
   });
 
@@ -56,8 +59,11 @@ describe("calling Codex", () => {
     await expect(runCodex("geheim", choice, options("signed-out"))).rejects.toThrow(/nicht angemeldet/);
   });
 
-  it("discards an answer when Codex did something besides answering, and reports a failed call", async () => {
+  it("discards an answer when Codex did something besides answering", async () => {
     await expect(runCodex("x", choice, options("acts"))).rejects.toThrow(/command_execution.*verworfen/);
+  });
+
+  it("reports a failed Codex call", async () => {
     await expect(runCodex("x", choice, options("fails"))).rejects.toThrow(/usage limit/);
   });
 

@@ -11,6 +11,7 @@ import { recordAnswer, type QuestionJournal, type ReviewQuestion } from "./revie
 import { readJournal } from "./review-store.js";
 import type { Run } from "./runs.js";
 import { S } from "./texts/index.js";
+import { basename } from "node:path";
 
 interface Sources {
   files(): FileEntry[];
@@ -117,7 +118,7 @@ export class ProjectCheckCalls {
   }
 
   async challengeAsk(finding: string) {
-    return challengePreview(this.root, await this.challengeMaterial(finding, await readJournal(this.dataDir)));
+    return challengePreview(basename(this.dataDir), await this.challengeMaterial(finding, await readJournal(this.dataDir)));
   }
 
   async startChallenge(finding: string, token: string, choice: Choice, release: string | null = null,

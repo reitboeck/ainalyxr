@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PDF_OPTIONS, readProjectId, readRequest, reportName } from "../src/contract.js";
 import { allowedPermission, assetPath, entryUrl, isOwnPage, staysInside, webPreferences } from "../src/security.js";
 import { askShell, joinPaths, readMarked } from "../src/shell-path.js";
+import { suggestedPath } from "../src/save.js";
 
 describe("what the window may do", () => {
   it("has no Node, no webview and a sandbox", () => {
@@ -57,6 +58,11 @@ describe("a report saved as PDF", () => {
 });
 
 describe("what the window may name for an export", () => {
+  it.each(["ainalyxr-bericht-Entwurf.pdf", "ainalyxr-Entwurf.zip"])("offers %s even without a Documents folder", (name) => {
+    expect(suggestedPath(name, () => { throw new Error("Failed to get 'documents' path"); })).toBe(name);
+    const dir = join(tmpdir(), "Eigene Dokumente");
+    expect(suggestedPath(name, () => dir)).toBe(join(dir, name));
+  });
   it("is the key of a stored project and nothing else, least of all a path", () => {
     expect(readProjectId("be9d6eb716955768")).toBe("be9d6eb716955768");
     for (const bad of ["../be9d6eb716955768", "/etc/passwd", "BE9D6EB716955768", "be9d6eb71695576", 7, null]) expect(readProjectId(bad)).toBeNull();

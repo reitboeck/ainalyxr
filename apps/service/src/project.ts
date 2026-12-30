@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import { effectiveKind, ProjectScope } from "./project-scope.js";
 import { projectFacts } from "./project-facts.js";
 import { ProjectTriage, publishPlan, readPlan } from "./project-triage.js";
@@ -17,6 +18,7 @@ import { materials } from "./sharing.js";
 import { accessFor, ProjectSupport } from "./project-support.js";
 import { ProjectOverviewCalls } from "./project-overview-calls.js";
 import { createHash } from "node:crypto";
+import { assignment } from "./project-origin.js";
 import { openSession } from "./project-session.js";
 export { earliestRunLanguage } from "./project-session.js";
 import { ProjectSettings, type SettingEdit, type Threat } from "./project-settings.js";
@@ -69,9 +71,11 @@ export class Project {
   private readonly dispatch: ProjectDispatch;
   private readonly tasks: ProjectJobs;
   private readonly usageLog: UsageLog;
+  readonly id: string;
   readonly root: string;
   private readonly git: GitState | null;
   private readonly dataDir: string;
+  private readonly origin: string | null;
   private readonly catalogueDir: string;
   private readonly files: FileEntry[];
   private readonly texts: Map<string, string>;
@@ -88,8 +92,10 @@ export class Project {
 
   private constructor(session: Awaited<ReturnType<typeof openSession>>, private readonly connectors: Connectors) {
     const { root, dataDir, catalogueDir, files, texts, git, gaps, readAt } = session;
+    this.id = basename(dataDir);
     this.root = root;
     this.dataDir = dataDir;
+    this.origin = session.origin;
     this.catalogueDir = catalogueDir;
     this.files = files;
     this.texts = texts;
@@ -225,6 +231,8 @@ export class Project {
   async setChoice(value: unknown, edit?: SettingEdit): Promise<void> {
     await this.settings.save({ choice: this.allowed(value) }, edit);
   }
+
+  async usesFolder(dir: string) { return this.dataDir === dir && this.origin === await assignment(dir); }
 
   jobList(): Job[] {
     return this.tasks.list();

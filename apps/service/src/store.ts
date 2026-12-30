@@ -1,8 +1,9 @@
+import { activeFolder, origins, projectDirectory, inspectOrigin, OriginPages } from "./project-origin.js";
 import { readClassification } from "@ainalyxr/core";
 import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, join, relative, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { readJournal, historyFile, pendingCalls } from "./review-store.js";
 import { publish, withProjectLock } from "./project-storage.js";
 import { zip } from "./zip.js";
@@ -18,12 +19,8 @@ import { S } from "./texts/index.js";
 /** ainalyxr's data folder; `AINALYXR_DATA` moves it, for tests and trial runs. */
 export const dataRoot = (env: NodeJS.ProcessEnv): string => env["AINALYXR_DATA"] ?? join(homedir(), ".ainalyxr");
 
-export const projectId = (root: string): string => createHash("sha256").update(root.toLowerCase()).digest("hex").slice(0, 16);
-
-const ID = /^[0-9a-f]{16}$/;
-
-/** Written on every successful opening; projects stored before have none. */
 const OPENED = "opened.json";
+export { projectDirectory, projectId } from "./project-origin.js";
 /** The reviewer's notes; written by the opened project, counted here. */
 const NOTES = "notes.json";
 /** Verdicts, findings, answers to check points and the decision; written by the opened project. */
@@ -70,7 +67,7 @@ async function filesIn(dir: string): Promise<{ files: { path: string; bytes: num
     for (const item of (await readdir(at, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = join(at, item.name);
       const rel = relative(dir, full).split(sep).join("/");
-      if (rel.startsWith(".laufend-") || rel.endsWith(".neu")) continue;
+      if (rel === ".origin" || rel.startsWith(".laufend-") || rel.endsWith(".neu")) continue;
       const info = await lstat(full);
       if (info.isDirectory()) await walk(full);
       else if (info.isFile()) files.push({ path: rel, bytes: info.size, modified: info.mtime });
@@ -93,26 +90,31 @@ export class ProjectStore {
     return new ProjectStore(dataRoot(env));
   }
 
-  private folder(id: string): string {
-    if (!ID.test(id)) throw new Error(S().store.unknownProject);
-    return join(this.data, "projects", id);
-  }
+  private readonly pages = new OriginPages();
+  origin(input: Record<string, unknown>) { return inspectOrigin(this.data, this.pages, input); }
 
   /** Remembers that a project was opened now, beside what ainalyxr stores about it. */
-  async opened(root: string, at = new Date()): Promise<void> {
-    await publish(join(this.folder(projectId(root)), OPENED), JSON.stringify({ root, at: at.toISOString() }));
+  async opened(id: string, root: string, at = new Date()): Promise<void> {
+    const dir = await projectDirectory(this.data, root);
+    if (basename(dir) !== id) throw new Error(S().store.originChanged);
+    await publish(join(dir, OPENED), JSON.stringify({ root, at: at.toISOString() }));
   }
 
   /** Every stored project, the most recently opened first; those never recorded as opened by their last change. */
   async list(): Promise<StoredProject[]> {
-    const ids = await readdir(join(this.data, "projects")).catch(() => [] as string[]);
-    const found = await Promise.all(ids.filter((id) => ID.test(id)).map((id) => this.describe(id).catch(() => null)));
-    const when = (p: StoredProject) => p.openedAt ?? p.changedAt ?? "";
-    return found.filter((p): p is StoredProject => p !== null).sort((a, b) => when(b).localeCompare(when(a)));
+    return (await this.listWithEarlier()).projects;
   }
 
-  async describe(id: string): Promise<StoredProject> {
-    const dir = this.folder(id);
+  async listWithEarlier() {
+    const { active, pending } = await origins(this.data);
+    const found = await Promise.all(active.map((id) => this.describe(id).catch(() => null)));
+    const when = (p: StoredProject) => p.openedAt ?? p.changedAt ?? "";
+    return { earlier: pending, projects: found.filter((p): p is StoredProject => p !== null).sort((a, b) => when(b).localeCompare(when(a))) };
+  }
+
+  async describe(id: string, expected?: string): Promise<StoredProject> {
+    const dir = await activeFolder(this.data, id);
+    if (expected && dir !== expected) throw new Error(S().store.originChanged);
     if (!(await stat(dir)).isDirectory()) throw new Error(S().store.unknownProject);
     const [opened, settings, classification, plan, overview, notes] = await Promise.all(
       [OPENED, "project.json", "classification.json", "plan.json", "overview.json", NOTES].map((name) => json(join(dir, name))));
@@ -155,13 +157,20 @@ export class ProjectStore {
    * Everything ainalyxr stored about one project, as a ZIP archive with a table of contents. Not
    * the reviewed source: but answers and comments may quote lines of it, and the contents say so.
    */
-  async export(id: string, now = new Date()): Promise<{ name: string; data: Buffer; files: number }> {
-    const dir = this.folder(id);
+  async export(id: string, now = new Date()) {
+    const dir = await activeFolder(this.data, id);
     return withProjectLock(dir, () => this.pack(id, dir, now));
   }
 
-  private async pack(id: string, dir: string, now: Date) {
-    const project = await this.describe(id);
+  async checkExport(id: string, token: string) {
+    const dir = await activeFolder(this.data, id);
+    return withProjectLock(dir, async () => {
+      if ((await this.material(id, dir)).token !== token) throw new Error(S().store.originChanged);
+    });
+  }
+
+  private async material(id: string, dir: string) {
+    const project = await this.describe(id, dir);
     const journal = await readJournal(dir);
     const { files: all, skipped } = await filesIn(dir);
     const files = exportFiles(all, journal);
@@ -169,25 +178,32 @@ export class ProjectStore {
     const contents = {
       format: "ainalyxr-Projektexport",
       fassung: 1,
-      exportiert: now.toISOString(),
       projekt: project.root,
       kennung: id,
       hinweis: S().store.exportHint,
       dateien: entries.map((e) => ({ pfad: e.name, bytes: e.data.length, sha256: createHash("sha256").update(e.data).digest("hex") })),
       ausgelassen: skipped.map((path) => ({ pfad: `daten/${path}`, grund: S().store.skipped })),
     };
+    const token = createHash("sha256").update(JSON.stringify(contents)).digest("hex");
+    return { entries, contents, token, project };
+  }
+
+  private async pack(id: string, dir: string, now: Date) {
+    const { entries, contents, token, project } = await this.material(id, dir);
     const day = now.toISOString().slice(0, 10);
     const label = (project.root === null ? id : basename(project.root)).replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 60) || id;
-    const data = zip([{ name: "inhalt.json", data: Buffer.from(JSON.stringify(contents, null, 1), "utf8"), modified: now }, ...entries]);
-    return { name: `ainalyxr-${label}-${day}.zip`, data, files: entries.length };
+    const data = zip([{ name: "inhalt.json", data: Buffer.from(JSON.stringify({ ...contents, exportiert: now.toISOString() }, null, 1), "utf8"), modified: now }, ...entries]);
+    return { token, name: `ainalyxr-${label}-${day}.zip`, data, files: entries.length };
   }
 
   /** Deletes ainalyxr's folder of one project. Whether that may happen now is the caller's to check. */
   async delete(id: string): Promise<StoredProject> {
-    return withProjectLock(this.folder(id), async () => {
-      const project = await this.describe(id);
-      if ((await pendingCalls(this.folder(id))).length) throw new Error(S().application.deleteRunning);
-      await rm(this.folder(id), { recursive: true });
+    const dir = await activeFolder(this.data, id);
+    return withProjectLock(dir, async () => {
+      const project = await this.describe(id, dir);
+      if ((await pendingCalls(dir)).length) throw new Error(S().application.deleteRunning);
+      await rm(dir, { recursive: true });
+      if (basename(dirname(dir)) === "verified") await rm(dir + ".json", { force: true });
       return project;
     });
   }

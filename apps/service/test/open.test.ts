@@ -23,7 +23,28 @@ beforeEach(async () => {
 });
 afterEach(() => rm(base, { recursive: true, force: true }));
 
-describe.skipIf(process.platform === "win32")("opening a project", () => {
+describe("opening a project", () => {
+  it.runIf(process.platform === "linux")("keeps case-distinct Git paths and reports unreadable files and named pipes", async () => {
+    await writeFile(join(root, "Parser.py"), "mode = 1\n");
+    await writeFile(join(root, "parser.py"), "mode = 2\n");
+    const locked = join(root, "private.py");
+    await writeFile(locked, "mode = 3\n");
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-qm", "invented");
+    const project = await open();
+    expect((await project.file("Parser.py")).text).toBe("mode = 1\n");
+    expect((await project.file("parser.py")).text).toBe("mode = 2\n");
+    await rm(join(root, ".git"), { recursive: true });
+    execFileSync("mkfifo", [join(root, "stream.py")]);
+    await chmod(locked, 0);
+    try {
+      const missing = await gaps();
+      expect(missing["stream.py"]).toMatch(/gewöhnliche Datei/);
+      if (process.getuid!() !== 0) expect(missing["private.py"]).toMatch(/nicht lesbar/);
+    } finally { await chmod(locked, 0o600); }
+  });
+
   it("lists the root's own files like a folder, so that they can be kept from a model; guidance goes along anyway", async () => {
     await mkdir(join(root, "pkg"));
     await writeFile(join(root, "make.py"), "x = 1\n");
@@ -44,7 +65,8 @@ describe.skipIf(process.platform === "win32")("opening a project", () => {
     await writeFile(join(root, ".gitattributes"), "*.java filter=evil\n");
     git("add", "-A");
     git("commit", "-qm", "x");
-    const mark = (name: string) => join(base, name);
+    // Git for Windows runs hooks and filters with its POSIX shell.
+    const mark = (name: string) => join(base, name).replaceAll("\\", "/");
     git("config", "core.fsmonitor", `touch '${mark("fsmonitor")}'; false`);
     for (const kind of ["clean", "smudge", "process"]) git("config", `filter.evil.${kind}`, `touch '${mark(kind)}'; cat`);
     git("config", "filter.evil.required", "true");
@@ -66,7 +88,7 @@ describe.skipIf(process.platform === "win32")("opening a project", () => {
     await writeFile(join(root, "A.java"), "class A {}\n");
     git("add", "-A");
     git("commit", "-qm", "x");
-    git("config", "filter.a=b.clean", `touch '${join(base, "ran")}'; cat`);
+    git("config", "filter.a=b.clean", `touch '${join(base, "ran").replaceAll("\\", "/")}'; cat`);
     await writeFile(join(root, ".gitattributes"), "*.java filter=a=b\n");
     await writeFile(join(root, "A.java"), "class B {}\n");
     await utimes(join(root, "A.java"), 1, 1);
@@ -79,10 +101,11 @@ describe.skipIf(process.platform === "win32")("opening a project", () => {
     await mkdir(join(base, "elsewhere"));
     await writeFile(join(base, "elsewhere/x.py"), "draussen = 1\n");
     await symlink(join(base, "outside.txt"), join(root, "link.py"));
-    await symlink(join(base, "elsewhere"), join(root, "dir"));
+    await symlink(join(base, "elsewhere"), join(root, "dir"), "dir");
     const expected = { "link.py": expect.stringMatching(/Verknüpfung/), dir: expect.stringMatching(/Verknüpfung/) };
     expect(await gaps()).toEqual(expected);
     git("init", "-q");
+    git("config", "core.symlinks", "true");
     git("add", "-A");
     git("commit", "-qm", "x");
     expect(await gaps()).toEqual(expected);
@@ -98,8 +121,23 @@ describe.skipIf(process.platform === "win32")("opening a project", () => {
     await mkdir(join(base, "elsewhere"));
     await writeFile(join(base, "elsewhere/x.py"), "draussen = 1\n");
     await rm(join(root, "src"), { recursive: true });
-    await symlink(join(base, "elsewhere"), join(root, "src"));
+    await symlink(join(base, "elsewhere"), join(root, "src"), process.platform === "win32" ? "junction" : "dir");
     expect((await gaps())["src/x.py"]).toMatch(/außerhalb/);
+  });
+
+  it("keeps Unicode and spaces in project paths and uses forward slashes in stored names", async () => {
+    root = join(base, "Prüfung & Entwurf");
+    await mkdir(join(root, "München"), { recursive: true });
+    const name = "München/mein Test.py";
+    await writeFile(join(root, name), "x = 'ü'\r\n");
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-qm", "invented");
+    const project = await open();
+    expect((await project.summary()).files.map((f) => f.path)).toEqual([name]);
+    expect((await project.file(name)).text).toBe("x = 'ü'\r\n");
+    await project.saveState("Erste Prüfung");
+    expect((await (await open()).states()).states).toHaveLength(1);
   });
 
   it("names source it could not read cleanly and files git does not track", async () => {

@@ -262,6 +262,24 @@ File names and stored keys are German and stay so in every language. Every
 result is bound to the SHA-256 of the files it rests on; a changed file makes it
 stale, nothing is reset or carried over.
 
+On Linux [project-origin.ts](../../../apps/service/src/project-origin.ts)
+derives new IDs from `linux`, a null byte and the exact spelling of the
+absolute path resolved by Node. The review records the path in `.origin`.
+Even all-lowercase paths stay separate from the old identifier.
+
+For the old ID, even matching paths in `opened.json` and `project.json`
+identify only a possible destination. The normal list, opening and access
+by ID distinguish unresolved data from active reviews. Local inspection
+returns an inventory and individual pages of text on request without
+loading a project session. Before accepting confirmation the service
+compares the entire contents under lock, including ZIP-only files.
+It stores proof beside the destination, activating it only by renaming
+the folder to `projects/verified/<id>`. The proof, destination, ID, device
+and folder identity must agree. History retains its ID. Data later created
+in the old location remains unresolved. Starting separately uses the new ID
+without taking anything from the old review. Proof stays outside the ZIP.
+Prepared output is checked again before handoff.
+
 ### Review states and history
 
 [project-history.ts](../../../apps/service/src/project-history.ts) coordinates

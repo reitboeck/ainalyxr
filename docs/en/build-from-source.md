@@ -4,9 +4,10 @@
 
 ## Requirements
 
-The verified procedure covers macOS on Apple silicon (arm64). The tested
-Node.js versions are 24.15.0 and 26.8.1 with pnpm 11.24.0. Windows, Linux
-and Intel Macs are untested. The alpha is intended for source distribution only.
+The [tested systems](project-status.md) include macOS on Apple silicon,
+Windows 11 Pro and Server 2025 on x64, and Ubuntu on x64 and ARM64. Use the source
+with the [platform fixes](../../CHANGELOG.md). We tested Node.js
+24.15.0 and 26.8.1 with pnpm 11.24.0.
 
 - The [manifest](../../package.json) accepts Node.js 24 from 24.15.0
   onwards or Node.js 26.0.0 and later. Node 25 is excluded. The allowed
@@ -16,6 +17,10 @@ and Intel Macs are untested. The alpha is intended for source distribution only.
   is optional and requires separate installation from Node 25 onwards.
 - Git for tests, Xcode command line tools on macOS and Poppler's
   `pdftotext` for full PDF acceptance checks.
+- On Windows the test account needs permission to create symbolic links.
+  Put `pdftotext.exe` on the search path for PDF text checks.
+  Desktop acceptance requires a graphical session. On Ubuntu 24.04 read
+  the sandbox note below before launching Electron.
 - Installation, first desktop launch or packaging may download packages
   and the Electron runtime. Tests require no model account. For your own
   requests you need Claude Code, the Codex CLI or LM Studio.
@@ -69,16 +74,29 @@ environment variables change the defaults:
 | `AINALYXR_PORT` | `4310` | the port of the service |
 | `AINALYXR_DATA` | `~/.ainalyxr` | the data folder |
 
-Use a separate data folder to try something without touching your real reviews:
+Open a fresh terminal to try the service with separate review data.
+
+**macOS and Linux**
 
 ```shell
 probe=$(mktemp -d) && AINALYXR_DATA="$probe" AINALYXR_PORT=4311 pnpm start
 ```
 
-For this trial open `http://127.0.0.1:4311`. Press `Ctrl+C` in the terminal
-to stop the service. The trial folder remains on disk. Run
-`printf '%s\n' "$probe"` in the same terminal to see its path.
-The data folder contains unencrypted review data.
+**Windows (PowerShell)**
+
+```powershell
+$probe = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $probe -ErrorAction Stop
+$env:AINALYXR_DATA = $probe
+$env:AINALYXR_PORT = '4311'
+pnpm start
+```
+
+Open `http://127.0.0.1:4311`. Stop the service with `Ctrl+C`. To see the trial
+folder path, run `printf '%s\n' "$probe"` (macOS, Linux) or
+`Write-Output $probe` (PowerShell) in the same terminal.
+The unencrypted review data remains there. Close the terminal to
+discard the PowerShell settings for this trial.
 
 ### First run without a model
 
@@ -105,6 +123,15 @@ pnpm desktop
 Starts the Electron shell from the build. It uses the same service logic as the
 browser host, but opens no port: the service runs in a utility process beside the
 window, and the two talk through Electron's IPC.
+
+**Ubuntu 24.04.** The desktop app needs a working Electron sandbox.
+If Electron reports a `SUID sandbox helper` error at startup, AppArmor
+may be restricting the required user namespaces. Ask your system
+administrator to assess whether an [AppArmor profile for the specific
+executable](https://documentation.ubuntu.com/release-notes/24.04/) is
+appropriate. The path can change with an update. Keep the sandbox
+and system-wide protections enabled. You can use the local browser
+service with `pnpm start` independently of the Electron window.
 
 On the tested Mac, Electron 44 occasionally reported
 `sandbox_extension_issue_file failed` for `Electron Helper.app/Contents/Resources`

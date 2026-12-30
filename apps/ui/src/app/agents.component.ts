@@ -39,7 +39,7 @@ import { agentsOf, otherAgents, PROVIDERS } from "./agent-groups.js";
           <section class="card" [class.idle]="!main">
             <header>
               <h3>{{ names[p] }}</h3>
-              <span class="badge" [class.ok]="!!main">{{ main ? t.agents.badgeUsed : agents() === null ? t.agents.badgeUnknown : t.agents.badgeNotFound }}</span>
+              <span class="badge" [class.ok]="!!main">{{ main ? t.agents.badgeUsed : agents() === null ? t.agents.badgeUnknown : found.further.length ? t.agents.badgeUnused : t.agents.badgeNotFound }}</span>
             </header>
             @if (main) {
               <dl>
@@ -53,7 +53,9 @@ import { agentsOf, otherAgents, PROVIDERS } from "./agent-groups.js";
             @if (found.further.length > 0) {
               <div class="further">
                 <p class="small">{{ t.agents.alsoFound(found.further.length) }}</p>
-                <ul>@for (a of found.further; track a.path) { <li class="mono">{{ a.path }}</li> }</ul>
+                <ul>@for (a of found.further; track a.path) {
+                  <li><span class="mono">{{ a.path }}</span> <span class="small">{{ a.note }}</span></li>
+                }</ul>
                 @if (main) { <p class="soft small">{{ t.agents.alsoFoundNote(names[p]) }}</p> }
               </div>
             }

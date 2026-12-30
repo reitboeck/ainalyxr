@@ -51,6 +51,20 @@ describe("the projects ainalyxr keeps", () => {
 
   type Listed = { projects: { id: string; root: string | null; exists: boolean; openedAt: string | null; frame: { threat: boolean }; files: number }[]; current: string | null };
 
+  it("refuses a prepared ZIP if even a ZIP-only file changes while choosing a destination", async () => {
+    const { app, alpha, data } = await setUp();
+    const opened = await app.call("POST", "/api/open", none, { path: alpha }) as { history: { project: string } };
+    const id = opened.history.project;
+    const extra = join(data, "projects", id, "extra");
+    await writeFile(extra, "before");
+    const pack = await app.call("GET", "/api/export", new URLSearchParams({ id }), {}) as { token: string };
+    const check = () => app.call("POST", "/api/export/check", none, { id, token: pack.token });
+    expect(await check()).toEqual({ current: true });
+    await writeFile(extra, "after!");
+    await expect(check()).rejects.toThrow();
+    expect(await stat(extra)).toBeTruthy();
+  });
+
   it("rejects an overview confirmed for another project with identical files", async () => {
     const { app, alpha, beta } = await setUp();
     const prepare = async (path: string) => {

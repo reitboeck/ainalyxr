@@ -22,13 +22,29 @@ der Testabnahme von ainalyxr allein nicht ableiten.
 
 ## Was geprüft wurde
 
-Der [Bauweg](aus-dem-quelltext-bauen.md) ist auf macOS mit Apple Silicon
-geprüft. Die [automatischen Tests](technik/tests.md) und die Desktop-Abnahme
-auf Deutsch und Englisch verwenden für Modellanfragen einen Ersatzclient.
-Sie prüfen Abläufe und Fehlerfälle. Wie gut ein konkretes Modell Fehler
-findet oder wie gut Einsteiger selbstständig urteilen lernen, bleibt offen.
-Es gibt keine fertigen App-Downloads. Windows, Linux und Intel-Macs sind
-auch für den Betrieb des Browserdienstes ungeprüft.
+Die [Plattformkorrekturen](../../CHANGELOG.de.md) und der Schutz früherer
+Linux-Prüfdaten kamen nach `f80a49d` hinzu. Bei der Umstiegsprobe haben
+wir mit diesem älteren Stand Prüfdaten zweier erfundener Projekte vermischt.
+Unter Ubuntu auf ARM64 und unter WSL 2 blieb der alte Bestand anschließend
+gesperrt. Nach getrenntem Neubeginn enthielten die neuen ZIPs nur Daten
+des jeweiligen Projekts.
+
+| System | Testumgebung |
+| --- | --- |
+| macOS 27.3 | Apple Silicon, lokal |
+| Windows 11 Pro | x64, lokal |
+| Windows Server 2025 | x64, GitHub-Runner für die ersten Plattformkorrekturen |
+| Ubuntu 22.04 und 24.04 | x64, GitHub-Runner mit virtuellem Bildschirm. Auf 24.04 brauchte Electron ein eigenes AppArmor-Profil. |
+| Ubuntu 24.04 unter WSL 2 | x64, eigener Linux-Dateibestand, gemeinsamer Kernel mit Docker Desktop |
+| Ubuntu 24.10 | ARM64, virtuelle Maschine mit eigenem Kernel und befristetem AppArmor-Profil für Electron |
+
+Pro System liefen mit Node.js 24.15.0 und 26.8.1 der [Bau aus dem Quelltext](aus-dem-quelltext-bauen.md),
+die [Tests](technik/tests.md), Dienst und Desktop im Parallelbetrieb sowie
+die Desktop-Abnahme auf Deutsch und Englisch samt PDF-Inhalt und ZIP-Export.
+Die Tests verwenden Ersatzprogramme für Modellzugänge und geben Speicherorte
+vor. Die Bedienung der Systemdialoge, echte Modellkonten und der Lernerfolg
+bleiben offen. Andere Linux-Distributionen und Intel-Macs wurden
+nicht geprüft. Es gibt keine fertigen App-Downloads.
 
 ## Was geht
 

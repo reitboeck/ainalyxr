@@ -1,3 +1,4 @@
+import type { EarlierProject } from "../../../../packages/core/src/origin-contract.js";
 import { ChangeDetectionStrategy, Component, input, output, signal } from "@angular/core";
 import type { ProjectList, StoredProject } from "./api.js";
 import { T } from "./i18n/index.js";
@@ -13,10 +14,21 @@ import { exportText, deleteText, projectName, stateLine, whenLine } from "./proj
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (list(); as l) {
-      @if (l.projects.length === 0) { <p class="soft">{{ t.projects.empty }}</p> }
+      @if (l.projects.length === 0 && !l.earlier?.length) { <p class="soft">{{ t.projects.empty }}</p> }
       <p class="soft small">{{ t.projects.listNote }}</p>
       <p class="warn small">{{ t.projects.archiveNote }}</p>
       <ul>
+        @for (item of l.earlier; track item.id + item.detached) {
+          <li class="row">
+            <div class="what">
+              <strong class="line">{{ item.detached ? t.projects.detached : t.projects.unresolved }}</strong>
+              <span class="path">{{ item.recorded.join(" · ") || t.projects.unknown }}</span>
+              <span class="line soft">{{ t.projects.origin }}</span>
+              @if (item.separate) { <span class="line">{{ t.projects.hasSeparate }}</span> }
+            </div>
+            <button [disabled]="busy()" (click)="inspect.emit(item)">{{ t.projects.inspect }}</button>
+          </li>
+        }
         @for (p of l.projects; track p.id) {
           <li [class.current]="p.id === l.current">
             <div class="row">
@@ -73,6 +85,7 @@ export class ProjectsComponent {
   readonly t = T();
   readonly list = input.required<ProjectList | null>();
   readonly busy = input(false);
+  readonly inspect = output<EarlierProject>();
   readonly open = output<string>();
   readonly exported = output<string>();
   readonly deleted = output<string>();

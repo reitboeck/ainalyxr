@@ -10,7 +10,7 @@ prüfen ist.
 
 | Paket | Wo | Zweck |
 | --- | --- | --- |
-| Node.js | überall | Laufzeit, geprüft mit 24.15.0 und 26.8.1 auf macOS arm64 |
+| Node.js | überall | Laufzeit, geprüft mit 24.15.0 und 26.8.1 auf macOS arm64, Windows x64 und Ubuntu x64 |
 | pnpm 11 | überall | Workspace, festgelegt über `packageManager` |
 | TypeScript | überall | Sprache |
 | vitest | überall | Tests |

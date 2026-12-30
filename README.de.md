@@ -15,8 +15,13 @@ Rechner. Du verfolgst eine Zusage bis in den Code, vergleichst die Aussagen
 der KI mit den Belegen und begründest deine eigene Entscheidung.
 
 **Quelltext-Alpha `0.1.0-alpha.1`** · [Projektstand](docs/de/projektstand.md) ·
-[Bauanleitung für macOS auf Apple Silicon](docs/de/aus-dem-quelltext-bauen.md)
-· Keine fertigen App-Downloads. Windows, Linux und Intel-Macs sind ungeprüft.
+[Aus dem Quelltext bauen](docs/de/aus-dem-quelltext-bauen.md)
+· Automatisch geprüft auf macOS (Apple Silicon), Windows x64 und Ubuntu x64. Keine fertigen App-Downloads.
+
+**Schon Projekte unter Linux geprüft?** Wenn du zwei verschiedene Projektordner wie
+`Atelier` und `atelier` geöffnet hast, können Notizen und Prüfstände beim
+falschen Projekt stehen. **Vor dem Löschen, Exportieren oder Weitergeben**
+[frühere Prüfdaten sichern und prüfen](docs/de/handbuch.md#frühere-prüfdaten-unter-linux).
 
 [Rundgang in Bildern](docs/de/rundgang.md) · [Unsere Prüferfahrungen](docs/de/prueferfahrungen.md) · [Handbuch](docs/de/handbuch.md)
 
