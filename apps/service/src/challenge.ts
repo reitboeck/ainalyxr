@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { challengePrompt, challengeScope, estimateFollowUp, reviewKey, reviewOf, type FileEntry, type PromptFile } from "@ainalyxr/core";
 import { originOf, type QuestionContext } from "./review-questions.js";
-import { projectId } from "./store.js";
 import { S } from "./texts/index.js";
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -45,8 +44,8 @@ export function prepareChallenge(finding: string, ctx: QuestionContext, root: st
 export type ChallengeQuestion = ReturnType<typeof prepareChallenge>;
 
 /** Only the fields shown for confirmation may cross the host boundary. */
-export function challengePreview(root: string, question: ChallengeQuestion) {
+export function challengePreview(project: string, question: ChallengeQuestion) {
   const { target, token, estimate, files, cut, omitted, origin } = question;
   return { ...target, ...(question.environment !== undefined ? { environment: question.environment } : {}), token, estimate, files: Object.keys(files), cut, omitted,
-    revision: origin.revision, project: projectId(root) };
+    revision: origin.revision, project };
 }

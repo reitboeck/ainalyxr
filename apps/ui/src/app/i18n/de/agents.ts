@@ -13,6 +13,7 @@ export const agents = {
   inTerminal: (hint: string): string => `Im Terminal: ${hint}`,
   badgeUsed: "angebunden",
   badgeNotFound: "nicht gefunden",
+  badgeUnused: "nicht angebunden",
   badgeUnknown: "nicht bekannt",
   alsoFound: (n: number): string => (n === 1 ? "Außerdem gefunden, von ainalyxr nicht benutzt:" : `Außerdem ${n} Installationen gefunden, von ainalyxr nicht benutzt:`),
   alsoFoundNote: (name: string): string => `ainalyxr ruft nur die Installation oben auf. Im Terminal kann der Befehl eine andere meinen; welche, hängt dort von der Suchreihenfolge (PATH) ab. Zum Anmelden für ainalyxr daher den Befehl mit dem vollen Pfad nehmen, den ${name} hier nennt.`,

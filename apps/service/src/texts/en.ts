@@ -199,6 +199,8 @@ export const en: typeof de = {
     lmStudio: (base, models) => `connected through ${base}, ${models} language model${models === 1 ? "" : "s"}`,
     connected: "connected",
     ownClient: "Configured client",
+    noWindowsExecutable: "No directly executable claude.exe found. Check the search path or configure an EXE file and restart ainalyxr.",
+    windowsScript: "This launcher cannot run directly. Use an EXE file or configure Node with the path to the client script.",
     further: "further installation, not used",
     notConnected: "found, not connected by ainalyxr",
   },
@@ -255,6 +257,8 @@ export const en: typeof de = {
   },
   store: {
     exportHint: "The unencrypted project ZIP copies no files from the reviewed directory. It contains the project path and may contain code excerpts, earlier AI statements, notes, test evidence, adopted project details and the full clarification history including withdrawn summaries. Questions in the check sheet and PDF have narrower disclosure rules. Private verdict drafts stay in the window. Check who may receive the entire contents before sharing. History includes replaced open findings, withdrawn hints and follow-up reviews. Catalogue files themselves are excluded.",
+    originChanged: "The review data has changed. Check the current state again.",
+    uncertainPath: "The earlier review data has no confirmed assignment to a unique project path. Check its origin in “Recently opened” or start a separate review.",
     unknownProject: "Unknown project.",
     skipped: "not a regular file",
   },

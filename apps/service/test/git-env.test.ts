@@ -23,7 +23,7 @@ const repo = async (dir: string, file: string): Promise<string> => {
   return execFileSync("git", ["-C", dir, "rev-parse", "--short", "HEAD"], { env: gitEnv(process.env) }).toString().trim();
 };
 
-describe.skipIf(process.platform === "win32")("git without the user's GIT_* variables", () => {
+describe("git without the user's GIT_* variables", () => {
   it("drops every GIT_* variable and keeps the rest", () => {
     expect(gitEnv({ PATH: "/bin", GIT_DIR: "/elsewhere/.git", git_work_tree: "/x", GIT_CONFIG_COUNT: "1", HOME: "/h" }))
       .toEqual({ PATH: "/bin", HOME: "/h", GIT_ALLOW_PROTOCOL: "none", GIT_TERMINAL_PROMPT: "0" });

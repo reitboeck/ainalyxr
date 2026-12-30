@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process";
-import { access, constants, realpath } from "node:fs/promises";
+import { access, constants, realpath, stat } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { codexSignIn, codexVersion } from "./codex.js";
+import { windowsScript } from "./client.js";
 import type { Provider } from "@ainalyxr/core";
 import type { Targets } from "./connectors.js";
 import { LmStudioRefused, lmStudioModels } from "./lmstudio.js";
@@ -53,17 +54,17 @@ function knownAgents(home: string, platform: NodeJS.Platform): Known[] {
   ];
 }
 
-export interface Machine { readonly path: string; readonly home: string; readonly platform: NodeJS.Platform }
+export interface Machine { readonly path: string; readonly home: string; readonly platform: NodeJS.Platform; readonly codexScript?: string }
 
 /** Every installation of a command in search order; two names of one file count once. */
 export async function installations(commands: readonly string[], places: readonly string[], machine: Machine): Promise<string[]> {
-  const suffixes = machine.platform === "win32" ? [".exe", ".cmd", ""] : [""];
-  const dirs = machine.path.split(delimiter).filter(Boolean);
+  const suffixes = machine.platform === "win32" ? [".exe", ".cmd", ".bat", ".ps1", ""] : [""];
+  const dirs = machine.path.split(delimiter).map(dir => machine.platform === "win32" ? dir.replace(/^"(.+)"$/, "$1") : dir).filter(Boolean);
   const candidates = [...dirs.flatMap((dir) => commands.flatMap((c) => suffixes.map((s) => join(dir, c + s)))), ...places];
   const found = new Map<string, string>();
   for (const candidate of candidates) {
     const usable = await access(candidate, constants.X_OK).then(() => true, () => false);
-    if (!usable) continue;
+    if (!usable || !await stat(candidate).then(info => info.isFile(), () => false)) continue;
     const real = await realpath(candidate).catch(() => candidate);
     if (!found.has(real)) found.set(real, candidate);
   }
@@ -97,22 +98,40 @@ export function readSignIn(output: string): SignIn | null {
   return { signedIn: r["loggedIn"], method: word("authMethod"), provider: word("apiProvider"), plan: word("subscriptionType") };
 }
 
-/** Where Codex is, if it is: the first one found in search order. */
+/** Discovery also lists shims. Direct process calls never go through a command interpreter. */
+const direct = (machine: Machine, path: string) => machine.platform !== "win32" || /\.exe$/i.test(path);
+
+export async function findClaude(machine: Machine): Promise<string | null> {
+  return (await installations(["claude"], [], machine)).find(path => direct(machine, path)) ?? null;
+}
+
 export async function findCodex(machine: Machine): Promise<string | null> {
   const known = knownAgents(machine.home, machine.platform).find((k) => k.id === "codex");
-  return known ? (await installations(known.commands, known.places, machine))[0] ?? null : null;
+  return known ? (await installations(known.commands, known.places, machine)).find(path => direct(machine, path)) ?? null : null;
 }
 
 const quoted = (text: string) => `"${text}"`;
 
-async function codexAgent(targets: Targets): Promise<AgentInfo[]> {
+/** Text for the user only. Never copy arbitrary client arguments into a login command. */
+export function loginHint(platform: NodeJS.Platform, command: string, args: readonly string[], home?: string): string | null {
+  const action = home === undefined ? "auth login" : "login";
+  if (platform !== "win32") return (home === undefined ? "" : `CODEX_HOME=${quoted(home)} `) + quoted(command) + " " + action;
+  if (args.length && (args.length !== 1 || !/\.[cm]?js$/i.test(args[0]!))) return null;
+  const literal = (text: string) => "'" + text.replaceAll("'", "''") + "'";
+  const call = "& " + [command, ...args].map(literal).join(" ") + " " + action;
+  if (home === undefined) return call;
+  // Keep the sign-in local to this client even when the terminal is reused.
+  return `& { $old = $env:CODEX_HOME; try { $env:CODEX_HOME = ${literal(home)}; ${call} } finally { $env:CODEX_HOME = $old } }`;
+}
+
+async function codexAgent(targets: Targets, platform: NodeJS.Platform): Promise<AgentInfo[]> {
   const codex = targets.codex;
   if (!codex) return [];
   const [version, signIn] = await Promise.all([codexVersion(codex).catch(() => null), codexSignIn(codex).catch(() => null)]);
   return [{
     id: "codex", name: "Codex", path: codex.command, version, signIn, used: true, provider: "codex",
     note: S().agents.codex,
-    signInHint: `CODEX_HOME=${quoted(codex.home)} ${quoted(codex.command)} login`,
+    signInHint: loginHint(platform, codex.command, codex.leadingArgs ?? [], codex.home),
   }];
 }
 
@@ -133,31 +152,39 @@ export async function detectAgents(targets: Targets, machine: Machine): Promise<
   const lead = client.leadingArgs ?? [];
   const known = knownAgents(machine.home, machine.platform);
   const lms = known.find((k) => k.id === "lmstudio");
-  const [version, status, others, codex, lmStudio] = await Promise.all([
-    ask(client.command, [...lead, "--version"], client.signal),
-    ask(client.command, [...lead, "auth", "status"], client.signal),
-    installations(["claude"], [], machine),
-    codexAgent(targets),
+  const others = await installations(["claude"], [], machine);
+  const blocked = machine.platform === "win32" && windowsScript(client.command);
+  const own = client.windowsExecutable !== undefined ? client.windowsExecutable
+    : client.command === "claude" ? others.find(path => direct(machine, path)) ?? null : client.command;
+  const command = machine.platform !== "win32" ? client.command : blocked ? null : own;
+  const [version, status, codex, lmStudio] = await Promise.all([
+    command ? ask(command, [...lead, "--version"], client.signal) : "",
+    command ? ask(command, [...lead, "auth", "status"], client.signal) : "",
+    codexAgent(targets, machine.platform),
     (lms ? installations(lms.commands, lms.places, machine) : Promise.resolve([])).then((paths) => lmStudioAgent(targets, paths[0] ?? null)),
   ]);
   // What was cancelled did not answer; that must not read as "not there".
   client.signal?.throwIfAborted();
   const answered = version !== "" || status !== "";
-  const own = client.command === "claude" ? others[0] ?? null : client.command;
-  const agents: AgentInfo[] = own === null && !answered ? [] : [{
+  const agents: AgentInfo[] = blocked || (own === null && !answered) ? [] : [{
     id: "claude", name: client.command === "claude" ? "Claude Code" : S().agents.ownClient, path: own ?? client.command,
     // With the full path: in a terminal, "claude" may find another installation than the one ainalyxr calls.
-    version: readVersion(version), signIn: readSignIn(status), used: true, provider: "claude", note: S().agents.connected, signInHint: `${quoted(own ?? client.command)} auth login`,
+    version: readVersion(version), signIn: readSignIn(status), used: true, provider: "claude", note: S().agents.connected,
+    signInHint: loginHint(machine.platform, own ?? client.command, lead),
   }];
   const further = (id: string, name: string, path: string, note: string): AgentInfo =>
     ({ id, name, path, version: null, signIn: null, used: false, provider: null, note, signInHint: null });
-  for (const path of others) if (path !== own) agents.push(further("claude", "Claude Code", path, S().agents.further));
+  if (blocked) agents.push(further("claude", "Claude Code", client.command, S().agents.windowsScript));
+  if (machine.codexScript) agents.push(further("codex", "Codex", machine.codexScript, S().agents.windowsScript));
+  for (const path of others) if (path !== own) agents.push(further("claude", "Claude Code", path,
+    direct(machine, path) ? S().agents.further : S().agents.windowsScript));
   agents.push(...codex, ...lmStudio);
   for (const one of known) {
     for (const path of await installations(one.commands, one.places, machine)) {
       if (agents.some((a) => a.path === path)) continue;
       const listed = agents.some((a) => a.id === one.id);
-      agents.push(further(one.id, one.name, path, listed ? S().agents.further : S().agents.notConnected));
+      const script = one.id === "codex" && !direct(machine, path);
+      agents.push(further(one.id, one.name, path, script ? S().agents.windowsScript : listed ? S().agents.further : S().agents.notConnected));
     }
   }
   return agents;

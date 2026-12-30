@@ -21,13 +21,28 @@ about the security or compliance of a project you review.
 
 ## What has been checked
 
-The [build procedure](build-from-source.md) was verified on macOS with
-Apple silicon. The [automated tests](engineering/testing.md) and desktop
-acceptance runs in English and German use a stand-in client for model
-requests. They check workflows and error cases. How well a particular
-model detects defects or beginners learn to judge independently remains
-open. There are no app downloads. Windows, Linux and Intel Macs are
-untested, including as hosts for the browser service.
+The [platform fixes](../../CHANGELOG.md) and protection of earlier Linux
+reviews came after `f80a49d`. In an upgrade test we used that older version
+to mix review data from two fictional projects. On Ubuntu on ARM64 and
+under WSL 2 the updated service kept the old data locked. After separate
+fresh starts, each new ZIP contained only its own project's data.
+
+| System | Test environment |
+| --- | --- |
+| macOS 27.3 | Apple silicon, local |
+| Windows 11 Pro | x64, local |
+| Windows Server 2025 | x64, GitHub runner for the initial platform fixes |
+| Ubuntu 22.04 and 24.04 | x64, GitHub runners with virtual displays. Electron needed a dedicated AppArmor profile on 24.04. |
+| Ubuntu 24.04 under WSL 2 | x64, separate Linux file system, kernel shared with Docker Desktop |
+| Ubuntu 24.10 | ARM64, virtual machine with its own kernel and a temporary AppArmor profile for Electron |
+
+Each system ran the [source build](build-from-source.md), [tests](engineering/testing.md),
+the service and desktop together, and desktop acceptance in English and
+German including PDF content and ZIP export on Node.js 24.15.0 and 26.8.1.
+Tests use stand-in model clients and supply save locations. Native dialog
+interaction, real model accounts and learning outcomes remain unverified.
+Other Linux distributions and Intel Macs have not been tested.
+There are no prebuilt app downloads.
 
 ## What works
 

@@ -482,8 +482,8 @@ export interface StoredProject {
   files: number;
   bytes: number;
 }
-export interface ProjectList { projects: StoredProject[]; current: string | null }
-export interface ExportPack { name: string; files: number; bytes: number; data: string }
+export interface ProjectList { earlier?: import("../../../../packages/core/src/origin-contract.js").EarlierProject[]; projects: StoredProject[]; current: string | null }
+export interface ExportPack { token: string; name: string; files: number; bytes: number; data: string }
 
 /** A file's comment as the report shows it: the view of the file without its text. */
 export type ReportComment = Omit<FileView, "token" | "text" | "estimate" | "fit">;

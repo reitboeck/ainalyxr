@@ -32,6 +32,7 @@ Rechne mit Aufwand. Ein echtes Review kostet Token und vor allem deine Zeit, ein
 - [Was an ein Modell geht](#was-an-ein-modell-geht)
 - [Schätzung, Grenzen der Modelle und Verbrauch](#schätzung-grenzen-der-modelle-und-verbrauch)
 - [Bericht als PDF](#bericht-als-pdf)
+- [Frühere Prüfdaten unter Linux](#frühere-prüfdaten-unter-linux)
 - [Zuletzt geöffnete Projekte, Export und Löschen](#zuletzt-geöffnete-projekte-export-und-löschen)
 - [Sprachen und Farbschemata](#sprachen-und-farbschemata)
 - [Der Datenordner](#der-datenordner)
@@ -187,6 +188,21 @@ Darunter stehen unter „Weitere Agenten, nicht angebunden“ andere Agentenprog
 ### Welche Installation aufgerufen wird
 
 Im Terminal kann `claude` oder `codex` eine andere Installation meinen als die, die ainalyxr aufruft; welche, hängt dort von der Suchreihenfolge (`PATH`) ab. Zeigt die Ansicht weitere Installationen, meldest du dich mit dem Befehl und dem vollen Pfad an, den die Ansicht nennt, nicht mit dem bloßen Befehlsnamen.
+
+**Unter Windows** sucht ainalyxr für Claude und Codex beim Start nach
+einer EXE-Datei. Ein gefundenes Startskript wie `codex.cmd` wird als
+nicht angebunden angezeigt. ainalyxr startet dafür keine Shell.
+Bei einer bekannten JavaScript-Installation kannst du den vollständigen
+Pfad zu `node.exe` als `AINALYXR_CLIENT` oder `AINALYXR_CODEX` angeben.
+Den Pfad zum zugehörigen Einstiegsskript gibst du als JSON-Array in
+`AINALYXR_CLIENT_ARGS` oder `AINALYXR_CODEX_ARGS` an, etwa
+`["C:/Programme/Mein Client/cli.js"]`. Prüfe, dass beide Dateien zu
+deiner Installation gehören. Starte die App nach Änderungen neu.
+
+Die Windows-Anmeldebefehle der App sind für PowerShell bestimmt. Die
+Beispiele unten zeigen die Schreibweise für macOS. Bei zusätzlichen
+Startargumenten, die über einen einzelnen Skriptpfad hinausgehen, zeigt
+ainalyxr unter Windows keinen Anmeldebefehl.
 
 ### Claude
 
@@ -1528,7 +1544,87 @@ Was der Bericht enthält und was nicht:
 
 In der Desktop-App schreibt „Als PDF sichern …“ ein PDF in A4 mit Seitenzahlen an einen Ort, den du wählst. Im Browser öffnet „Drucken oder als PDF sichern …“ den Druckdialog des Browsers; dort sicherst du es als PDF.
 
+## Frühere Prüfdaten unter Linux
+
+**Hast du zwei verschiedene Ordner wie `/arbeit/Team/app` und
+`/arbeit/team/app` mit demselben Datenordner von ainalyxr geöffnet?**
+Auch ein Unterschied weiter oben im Pfad zählt. Desktop und Browserdienst
+teilen sich normalerweise den Datenordner. Es genügt, die Projekte
+nacheinander geöffnet zu haben. Ein Modellaufruf ist dafür nicht nötig.
+
+In der ersten Quelltext-Alpha bis einschließlich `f80a49d` konnten sich
+diese Projekte einen Arbeitsstand teilen. Dann können unter dem zweiten
+Namen Notizen und Prüfstände des ersten Projekts stehen, auch im ZIP.
+Der Vergleich mit dem letzten Besuch kann falsche Änderungen anzeigen.
+Ein einziger Eintrag unter „Zuletzt geöffnet“ schließt das Problem nicht aus.
+
+**Wenn das möglich ist oder du unsicher bist**
+
+1. **Halte die Arbeit mit diesen Daten an.** Öffne die Projekte vor der
+   Sicherung nicht erneut. Lösche keinen der Einträge. Das könnte auch
+   Prüfdaten des anderen Projekts entfernen. Erstelle keine weiteren
+   Ausgaben und gib vorhandene ZIPs und Berichte vorerst nicht weiter.
+2. **Sichere die Prüfdaten.** Beende Desktop-App und lokalen Dienst.
+   Bewahre eine zugriffsgeschützte Kopie des Ordners `projects` aus dem
+   [Datenordner](#der-datenordner) auf. Normalerweise ist das
+   `~/.ainalyxr/projects`. Bei eigenem `AINALYXR_DATA` gilt dessen
+   Unterordner `projects`. Die Daten sind unverschlüsselt. Lass die
+   Originale unverändert. Schicke keine Kopie an das Projektteam.
+3. **Prüfe die Herkunft.** Vergleiche an der Kopie Notizen, Dateinamen
+   und Prüfstände mit unabhängigen Unterlagen der jeweiligen Projekte.
+   Die Pfade in `opened.json` und `project.json` können selbst dann
+   übereinstimmen, wenn Inhalte vermischt sind. Ein Update kann die
+   Herkunft nicht nachträglich feststellen. Prüfe auch vorhandene ZIPs,
+   Berichte mit Notizen und Entscheidungen, die darauf beruhen.
+4. **Bleibt die Zuordnung unklar, beginne getrennt neu.** In der
+   korrigierten Linux-Fassung geht das direkt in der App. Ohne diese
+   Funktion verwende je Projekt einen eigenen leeren Datenordner außerhalb
+   des Projekts. Setze dazu vor jedem Start `AINALYXR_DATA` auf dessen
+   vollständigen Pfad, zum Beispiel `/arbeit/pruefdaten/eins`. Prüfe vor
+   der nächsten Anfrage Zielumgebung, Vorgaben und Weitergaberegeln neu.
+
+5. **Schon etwas weitergegeben?** Kläre, wer welche Ausgabe erhalten hat.
+   Bitte bei Verdacht darum, die Nutzung und Weitergabe auszusetzen.
+   Beziehe die für Sicherheit und Datenschutz zuständigen Personen ein.
+   Melde Beobachtungen zu ainalyxr vertraulich an
+   `security@ainalyxr.reitboeck.at`. Nutze erfundene Beispiele und lasse
+   echte Pfade, Projektinhalte, Protokolle und Anhänge weg.
+
+Diese Vorsichtsmaßnahmen gelten auch, wenn du auf einem anderen System
+tatsächlich getrennte Ordner mit diesem Namensunterschied verwendet hast.
+Untersucht wurde der Fall unter Linux.
+
+### Nach der Sicherung in der korrigierten Linux-Fassung
+
+Beende auch ältere Versionen. Beim Öffnen oder unter „Zuletzt geöffnet“
+erscheint „Frühere Daten ungeklärt“. Bis zur Klärung stehen diese Daten
+für die reguläre Prüfung, Modellanfragen, Berichte, ZIP und Löschen nicht
+zur Verfügung.
+
+- **Herkunft prüfen** zeigt die gespeicherten Pfade und listet die Dateien
+  auf. Öffne sie einzeln als Text. Bei langen Dateien kannst du blättern.
+  Vergleiche auch frühere Prüfstände und Dateien, die sonst nur im ZIP
+  stehen. Der zuletzt gespeicherte Pfad ist nur ein Hinweis.
+- **Zuordnung bestätigen** verschiebt den gesamten Bestand innerhalb des
+  Datenordners. Kennung, Verlauf und Urteile bleiben erhalten. Bestätige
+  nur, wenn du alle Inhalte dem angezeigten Projekt zuordnen kannst.
+  Prüfe die fachliche Gültigkeit unabhängig davon. Bei Änderungen während
+  der Sichtung musst du den Bestand erneut prüfen.
+- **Getrennt neu beginnen** lässt den früheren Bestand unverändert und
+  beginnt ohne dessen Inhalte. Gibt es bereits eine separate Prüfung,
+  kannst du sie wieder öffnen. Bei unklarem Pfad brich ab und gib den
+  vollständigen Projektpfad auf der Startseite ein. Bei unlesbaren Daten
+  oder fehlendem Zuordnungsnachweis bleibt nur der getrennte Weg.
+- **Abbrechen** lässt das bisherige Projekt und seine Entwürfe offen.
+
+Legt eine alte Version am früheren Ort wieder Daten an, bleiben diese
+gesondert als ungeklärt sichtbar. Führe die Bestände nicht zusammen.
+
 ## Zuletzt geöffnete Projekte, Export und Löschen
+
+Neue Projekte unter Linux werden anhand der genauen Schreibweise des
+Pfads getrennt. Bei älteren Beständen beachte vor dem Öffnen die
+[Hinweise zur Herkunft](#frühere-prüfdaten-unter-linux).
 
 „Zuletzt geöffnet“ auf der Startseite (in der Desktop-App auch im Menü „Ablage“) zeigt, was ainalyxr in seinem eigenen Ordner gespeichert hat, das zuletzt geöffnete zuerst. Jeder Eintrag zeigt das Verzeichnis (oder „Verzeichnis nicht gefunden“), wann es geöffnet wurde, und wie weit die Prüfung gekommen ist: Rahmen, Sichtung, Lagebilder der Teile, Lagebild, Einstufung, Urteile, Entscheidung, Kommentare, Notizen, und die Größe dessen, was gespeichert ist. Ob ein Ergebnis zum heutigen Stand des Projekts passt, zeigt sich erst beim Öffnen.
 
@@ -1583,6 +1679,8 @@ ainalyxr legt alles, was es speichert, in seinem Datenordner ab, `~/.ainalyxr`, 
 | `quota.json` | das zuletzt bekannte Kontingent der Clients |
 | `codex/` | das eigene Zuhause von Codex für ainalyxr, mit seiner Anmeldung; die Anmeldung liest ainalyxr nicht |
 | `kataloge/` | Katalogdateien von Zielumgebungen, für alle Projekte gemeinsam |
+| `projects/verified/<id>/` | unter Linux bestätigte frühere Prüfung mit unveränderter Kennung. Der Nachweis liegt daneben in `<id>.json`. Ein Umzug oder eine Wiederherstellung kann ihn ungültig machen. |
+| `projects/<id>/.origin` | Pfad einer neuen Linux-Prüfung. Wie der Zuordnungsnachweis außerhalb des ZIP. |
 | `projects/<id>/` | ein Ordner je Projekt; die Kennung ist aus dem Pfad des Projekts abgeleitet |
 
 Im Ordner eines Projekts:

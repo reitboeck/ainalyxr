@@ -14,7 +14,7 @@ const lang = process.argv.at(-1);
 assert(lang === "de" || lang === "en");
 const say = (de: string, en: string) => lang === "de" ? de : en;
 const firstReview = process.argv.at(-2) === "first-review";
-const home = join(__dirname, firstReview ? "first-" + lang : lang);
+const home = join(__dirname, process.argv.at(-2) === "origin" ? "origin-" + lang : firstReview ? "first-" + lang : lang);
 const root = join(home, "lager");
 const catalogue = join(home, "data/kataloge/lager.json");
 const source = join(root, "src/a/A.java");
@@ -41,14 +41,13 @@ writeFileSync(join(root, "src/b/B.java"), "class B {}\n");
 writeFileSync(join(root, "data/X.java"), "class Daten {}\n");
 writeFileSync(readme, guidance);
 rules(false);
-
 async function exercise(win: BrowserWindow) {
   const page = win.webContents;
   // Only test-defined selectors and fixture values enter the renderer.
   const read = <A extends unknown[], R>(fn: (...args: A) => R, ...args: A): Promise<R> =>
     page.executeJavaScript(`(${fn.toString()})(...${JSON.stringify(args)})`);
-  async function until(label: string, check: () => Promise<boolean>) {
-    const end = Date.now() + 12000;
+  async function until(label: string, check: () => Promise<boolean>, timeout = 12_000) {
+    const end = Date.now() + timeout;
     while (Date.now() < end) {
       if (await check()) return;
       await pause(60);
@@ -109,7 +108,7 @@ async function exercise(win: BrowserWindow) {
   const print = async (words: string[], absent: string[] = []) => {
     await click("header button", say("Bericht …", "Report …"));
     await click(".dialog button.primary");
-    await until("PDF", async () => existsSync(pdf) && readFileSync(pdf).subarray(-20).includes("%%EOF"));
+    await savedReport();
     try {
       // In tables a wrapped cell can be interleaved with the following
       // columns. Check both reading order and page layout.
@@ -134,6 +133,7 @@ async function exercise(win: BrowserWindow) {
     await click("av-split button", say("Vorgabe annehmen", "Accept the guidance"));
     await met();
   };
+  if (process.argv.at(-2) === "origin") return checkOrigins();
   if (firstReview) {
     // Defer the answer until a later release. The markers must stay with K1.
     const practice = "av-practice ";
@@ -590,6 +590,16 @@ async function exercise(win: BrowserWindow) {
     writeFileSync(join(home, "passed"), "ok");
     return;
   }
+  async function savedReport() {
+    // Wait for the renderer to acknowledge the completed write, including the actual destination.
+    await until("PDF save confirmation", async () => {
+      const note = await read(() => document.querySelector(".dialog .note[role=status]")?.textContent);
+      if (!note) return false;
+      assert(note.includes(pdf), "PDF save failed: " + note);
+      return true;
+    }, 45_000);
+    assert(readFileSync(pdf).subarray(-20).includes("%%EOF"), "Incomplete PDF after save confirmation");
+  }
   const book = () => click("header.top button", say("Handbuch", "Handbook"));
   // The hidden test window never takes OS focus. Dispatch native browser keys to its page.
   const keys = async (key: "Enter" | "Escape") => {
@@ -647,6 +657,13 @@ async function exercise(win: BrowserWindow) {
   await open();
   const projects = join(home, "data/projects");
   const project = join(projects, readdirSync(projects).find((name) => /^[0-9a-f]{16}$/.test(name))!);
+  const saved = await read((id: string) => (window as Window & typeof globalThis & {
+    ainalyxr: { saveExport(id: string): Promise<{ ok: boolean; data?: { path: string } }> };
+  }).ainalyxr.saveExport(id), basename(project));
+  assert(saved.ok);
+  assert.equal(saved.data?.path, archive);
+  assert.equal(readFileSync(archive).readUInt32LE(0), 0x04034b50);
+  console.log(lang, "project ZIP through the sandboxed desktop bridge passed");
   const noteFile = join(project, "notes.json");
   await click("button.cell", say("Notizen: 0", "Notes: 0"));
   await click(".notes-list av-notes button.add");
@@ -1108,7 +1125,7 @@ async function exercise(win: BrowserWindow) {
     say("Frühere Antwort weiter gültig", "Previous answer still valid")], ["Protokoll A", "Aktuelle Stelle geprüft"]);
   console.log(lang, "live and selected frozen cycle in status, check sheet and PDF passed");
   await close();
-  writeFileSync(readme, guidance + "BITTE LANGSAM\n");
+  writeFileSync(readme, guidance + "BITTE AUF UMFANG WARTEN\n");
   writeFileSync(join(root, "data/pom.xml"), "Omitted build text");
   mkdirSync(join(root, "src/tools"));
   writeFileSync(join(root, "src/tools/package.json"), '{"name":"rea-agents"}');
@@ -1118,8 +1135,14 @@ async function exercise(win: BrowserWindow) {
   await click(".start.plan button", say("Neuen Vorschlag anfragen …", "Request a new proposal …"));
   await visible(".dialog", "data/pom.xml");
   await click(".dialog button.primary", say("Anfrage senden", "Send request"));
+  const gate = join(home, "triage");
+  await until("stand-in received the triage request", async () => existsSync(gate + ".ready"));
+  const scopeEdit = () => JSON.parse(readFileSync(join(project, "project.json"), "utf8")).scopeEdit;
+  const previous = scopeEdit();
   if (!await read(() => !!document.querySelector("aside label.check"))) await click("nav.left button", say("Umfang", "Scope"));
   await click("label.check .key", "src/");
+  await until("manual scope edit saved", async () => scopeEdit() !== previous);
+  writeFileSync(gate + ".release", "");
   await visible(".start.plan .warn", say("Du hast den Umfang", "You changed the scope"));
   await click(".start.plan av-plan-exclusions summary");
   await visible(".start.plan av-plan-exclusions li", "src/tools/Tool.java");
@@ -1200,20 +1223,104 @@ async function exercise(win: BrowserWindow) {
   await print([hidden], ["LOCALFACT", "LOCALQUESTION", "LOCALREASON"]);
   console.log(lang, "local interview, independent drafts, clarification, explicit confirmation and PDF passed");
   writeFileSync(join(home, "passed"), "ok");
+
+  async function checkOrigins() {
+    const { createHash } = await import("node:crypto");
+    const prepare = (path: string) => {
+      const id = createHash("sha256").update(path.toLowerCase()).digest("hex").slice(0, 16);
+      const dir = join(home, "data/projects", id);
+      mkdirSync(path, { recursive: true });
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "opened.json"), JSON.stringify({ root: path }));
+      writeFileSync(join(dir, "project.json"), JSON.stringify({ root: path, threat: null, scope: null }));
+      writeFileSync(join(dir, "check.txt"), "NorthNote <button>OnlyNorth</button>");
+      return { dir, id };
+    };
+    const request = async (path: string) => {
+      await input(".opening input.path", path);
+      await click(".opening button.primary");
+      await visible("av-origin dialog[open]");
+    };
+    const inspect = async () => {
+      await click("av-origin .actions button", say("Herkunft prüfen", "Check origin"));
+      await click("av-origin .list button:first-child");
+      await visible("av-origin pre", "NorthNote <button>OnlyNorth</button>");
+      assert(!await read(() => !!document.querySelector("av-origin pre button")));
+    };
+    const mixed = prepare(root);
+    await request(root);
+    await inspect();
+    assert(await read(() => !!document.querySelector("av-origin button.primary:disabled")));
+    await click("av-origin .actions button:first-child");
+    assert(!existsSync(join(mixed.dir, "besuch.json")));
+    await visible("av-projects", say("Frühere Daten ungeklärt", "Earlier data unresolved"));
+    await click("av-projects button", say("Herkunft prüfen", "Check origin"));
+    await click("av-origin .actions button", say("Getrennt neu beginnen", "Start a separate review"));
+    await visible("nav.steps");
+    await close();
+    assert.equal(readFileSync(join(mixed.dir, "check.txt"), "utf8"), "NorthNote <button>OnlyNorth</button>");
+    const path = join(home, "confirmed");
+    const known = prepare(path);
+    await request(path);
+    await inspect();
+    await click("av-origin input");
+    writeFileSync(join(known.dir, "check.txt"), "NorthNote <button>OnlyNorth</button> changed");
+    await click("av-origin button.primary");
+    await visible("av-origin [role=alert]");
+    await inspect();
+    await click("av-origin input");
+    await click("av-origin button.primary");
+    await visible("nav.steps");
+    assert(!existsSync(known.dir));
+    assert(existsSync(join(home, "data/projects/verified", known.id, "check.txt")));
+    let chosen = false;
+    dialog.showSaveDialog = async () => {
+      chosen = true;
+      writeFileSync(join(home, "data/projects/verified", known.id, "check.txt"), "changed during save");
+      return { canceled: false, filePath: archive };
+    };
+    const stale = await read((id: string) => (window as Window & typeof globalThis & {
+      ainalyxr: { saveExport(id: string): Promise<{ ok: boolean }> };
+    }).ainalyxr.saveExport(id), known.id);
+    assert(chosen && !stale.ok && !existsSync(archive));
+    console.log(lang, "origin inspection, cancellation, separate review, stale confirmation and stale ZIP passed");
+    writeFileSync(join(home, "passed"), "ok");
+  }
 }
 
 // Replace the OS file choosers and cancel the discard prompt. Use the actual sandboxed
 // window, production preload and service process, without taking desktop focus.
 app.dock?.hide();
 dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] });
-dialog.showSaveDialog = async () => ({ canceled: false, filePath: pdf });
+const archive = join(home, "Prüfung & Export.zip");
+dialog.showSaveDialog = async (...args: unknown[]) => {
+  const { defaultPath } = args.at(-1) as { defaultPath: string };
+  assert.match(defaultPath, /\.(pdf|zip)$/);
+  return { canceled: false, filePath: defaultPath.endsWith(".zip") ? archive : pdf };
+};
 app.once("browser-window-created", (_, win) => {
   win.show = () => {};
   win.webContents.setBackgroundThrottling(false);
-  void exercise(win).then(() => app.quit(), async (error: unknown) => {
+  // Give navigation its own deadline instead of charging it to the first UI assertion.
+  win.webContents.once("did-finish-load", () => void runChecks().then(() => app.quit(), async (error: unknown) => {
     console.error(error);
-    console.error(await win.webContents.executeJavaScript("(document.querySelector('dialog[open]') || document.body).innerText.slice(0, 1400)"));
+    console.error(await win.webContents.executeJavaScript("(document.querySelector('dialog[open], .dialog[role=dialog]') || document.body).innerText.slice(0, 1400)"));
     app.exit(1);
-  });
+  }));
+  async function runChecks() {
+    if (process.platform === "linux") {
+      // Check the running renderer, not just the requested BrowserWindow settings.
+      const pid = win.webContents.getOSProcessId();
+      const status = readFileSync(`/proc/${pid}/status`, "utf8");
+      assert.match(status, /^NoNewPrivs:\s+1$/m);
+      assert.match(status, /^Seccomp:\s+2$/m);
+      for (const flag of ["no-sandbox", "disable-seccomp-filter-sandbox"]) {
+        assert(!app.commandLine.hasSwitch(flag), "Disabled renderer protection: " + flag);
+      }
+      assert(await win.webContents.executeJavaScript("typeof process === 'undefined' && typeof require === 'undefined'"));
+      console.log(lang, firstReview ? "first review" : "regular", "Linux renderer has seccomp, no new privileges and no Node globals");
+    }
+    await exercise(win);
+  }
 });
 require(resolve("dist/main.cjs"));

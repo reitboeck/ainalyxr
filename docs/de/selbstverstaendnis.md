@@ -34,7 +34,7 @@ weitergeben darfst, weißt du allerdings gern **vor** dem Klick.
 Heute verwenden Vorschau und Anfrage dieselbe Dateiauswahl. Wie würdest
 du diese Aussage prüfen? Du kannst direkt hier im Repository anfangen.
 
-1. **Was steht im Dialog?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1662-L1680)
+1. **Was steht im Dialog?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1688-L1706)
    liest die Oberfläche `triage.excerpts`. Welche Information bekommst
    du für jede Datei? Woher weißt du, ob der Text vollständig mitgeht?
 2. **Was geht mit?** In [`ProjectTriage.material`](../../apps/service/src/project-triage.ts#L81-L115)
@@ -44,7 +44,7 @@ du diese Aussage prüfen? Du kannst direkt hier im Repository anfangen.
    Welcher der beiden enthält den eigentlichen Dateitext?
 3. **Was passiert zwischen Vorschau und Versand?** Stell dir vor, du
    änderst in einem zweiten Fenster die Dateiauswahl. In
-   [`startTriage`](../../apps/service/src/project.ts#L248-L260) wird
+   [`startTriage`](../../apps/service/src/project.ts#L256-L268) wird
    die Kennung der Vorschau verglichen. An welchen Stellen kann die
    Anfrage noch gestoppt werden?
 

@@ -50,6 +50,22 @@ try {
     if (!response.ok) throw new Error(data.error);
     return data;
   };
+  if (process.platform === "linux") {
+    const { createHash } = await import("node:crypto");
+    const id = createHash("sha256").update(path.toLowerCase()).digest("hex").slice(0, 16);
+    const old = join(env.AINALYXR_DATA, "projects", id);
+    await mkdir(old, { recursive: true });
+    await writeFile(join(old, "opened.json"), JSON.stringify({ root: path }));
+    await writeFile(join(old, "extra.txt"), "OtherReview");
+    await assert.rejects(web("open", { path }));
+    await assert.rejects(web("export?id=" + id));
+    await assert.rejects(web("delete", { id }));
+    const inspection = await web<{ token: string }>("origin", { action: "inspect", path, id });
+    await desktop("origin", { action: "separate", path, id });
+    await assert.rejects(web("origin", { action: "confirm", path, id, confirmed: true, token: inspection.token }));
+    await assert.rejects(web("export?id=" + id));
+    console.log("Both hosts kept the earlier data locked across a separate start");
+  }
   await desktop("open", { path });
   await web("open", { path });
   const a = await desktop("states");

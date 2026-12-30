@@ -33,7 +33,7 @@ is something you’d quite like to know **before** you click.
 Today the preview and the request use the same file selection. How
 would you check that claim? You can start right here in the repository.
 
-1. **What does the dialog show?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1662-L1680)
+1. **What does the dialog show?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1688-L1706)
    the interface reads `triage.excerpts`. What do you learn about each
    file? How can you tell whether the request includes the full text?
 2. **What goes into the request?** In [`ProjectTriage.material`](../../apps/service/src/project-triage.ts#L81-L115)
@@ -43,7 +43,7 @@ would you check that claim? You can start right here in the repository.
    Which one contains the actual file text?
 3. **What happens between preview and dispatch?** Imagine changing the
    file selection in a second window. Look for the comparison of the
-   preview token in [`startTriage`](../../apps/service/src/project.ts#L248-L260).
+   preview token in [`startTriage`](../../apps/service/src/project.ts#L256-L268).
    At what points can the request still be stopped?
 
 <details>

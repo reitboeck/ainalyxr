@@ -75,7 +75,7 @@ ihnen:
 
 ## Einrichten
 
-Geprüft auf macOS arm64 mit Node.js 24.15.0 und 26.8.1 sowie pnpm 11.24.0.
+Die [Plattformtests](docs/de/projektstand.md) liefen mit Node.js 24.15.0 und 26.8.1 sowie pnpm 11.24.0.
 Node 25 ist ausgeschlossen. Der Weg steht unter
 [Aus dem Quelltext bauen](docs/de/aus-dem-quelltext-bauen.md). Bevor du einen Pull Request
 aufmachst:

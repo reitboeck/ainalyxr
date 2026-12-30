@@ -32,6 +32,7 @@ Expect effort. A real review costs tokens and above all your time, an audit as a
 - [What is sent to a model](#what-is-sent-to-a-model)
 - [Estimates, model limits and consumption](#estimates-model-limits-and-consumption)
 - [Report as PDF](#report-as-pdf)
+- [Earlier reviews on Linux](#earlier-reviews-on-linux)
 - [Recently opened projects, export and delete](#recently-opened-projects-export-and-delete)
 - [Languages and colour schemes](#languages-and-colour-schemes)
 - [The data folder](#the-data-folder)
@@ -187,6 +188,19 @@ Below that, "Further agents, not connected" lists other agent programs found as 
 ### Which installation is called
 
 In a terminal, `claude` or `codex` may mean another installation than the one ainalyxr calls; which one depends on the search order (`PATH`) there. When the view shows further installations, sign in with the command and the full path that the view gives, not with the bare command name.
+
+**On Windows**, ainalyxr looks for an EXE file for Claude and Codex
+at startup. It lists launchers such as `codex.cmd` as not connected
+and never starts a shell to run them. For a known JavaScript installation,
+you can set `AINALYXR_CLIENT` or `AINALYXR_CODEX` to the full path of
+`node.exe`. Set `AINALYXR_CLIENT_ARGS` or `AINALYXR_CODEX_ARGS` to a
+JSON array containing the path to the matching entry script, for example
+`["C:/Programs/My Client/cli.js"]`. Verify that both files belong to
+your installation. Restart the app after changes.
+
+The app's Windows sign-in commands are for PowerShell. The examples below
+use macOS syntax. On Windows, ainalyxr omits the sign-in command when
+additional arguments go beyond a single script path.
 
 ### Claude
 
@@ -1508,7 +1522,83 @@ What the report does and does not hold:
 
 In the desktop app, "Save as PDF …" writes an A4 PDF with page numbers to a place you choose. In the browser, "Print or save as PDF …" opens the browser's print dialog, where you can save it as a PDF.
 
+## Earlier reviews on Linux
+
+**Did you open two distinct directories such as `/work/Team/app` and
+`/work/team/app` using the same ainalyxr data folder?** A difference
+in a parent directory also counts. The desktop app and browser service
+normally share a data folder. Opening the projects one after the other
+is enough. No model request is needed.
+
+In the first source alpha through `f80a49d`, these projects could share
+stored review data. The second project could show notes and checkpoints
+from the first and include them in its ZIP. The comparison with your last
+visit could show incorrect changes. A single entry in “Recently opened”
+does not rule this out.
+
+**If this might apply to you or you are unsure**
+
+1. **Pause work on these reviews.** Avoid reopening either project before
+   backing up. Do not delete either entry. That could remove review data
+   for both projects. Stop creating new outputs and withhold existing ZIPs
+   and reports for now.
+2. **Preserve review data.** Quit the desktop app and stop the local service.
+   Keep an access-restricted copy of the `projects` directory in the
+   [data folder](#the-data-folder). The default is `~/.ainalyxr/projects`.
+   If you set `AINALYXR_DATA`, use the `projects` directory inside it.
+   The data is unencrypted. Leave originals untouched. Never send a copy
+   to the project team.
+3. **Check where the data came from.** Using the copy, compare notes,
+   file names and checkpoints with independent records for each project.
+   Paths in `opened.json` and `project.json` can agree even if the data
+   is mixed. An update cannot establish the origin of earlier items.
+   Check existing ZIPs, reports containing notes and decisions based on them.
+4. **If in doubt, start separate reviews.** The corrected Linux version
+   offers this in the app. Without this option, use a different empty data
+   folder outside each project. Before each launch, set `AINALYXR_DATA` to
+   its absolute path, for example `/work/reviews/one`. Recheck the target
+   environment, requirements and sharing rules before the next request.
+
+5. **Already shared something?** Establish who received which output.
+   If you suspect a mix-up, ask recipients to pause use and further
+   sharing. Involve the people responsible for security and privacy.
+   Report observations about ainalyxr privately to
+   `security@ainalyxr.reitboeck.at`. Use invented examples and leave out
+   real paths, project material, logs and attachments.
+
+Take the same precautions if you used distinct directories differing
+only in case on another system. We verified this scenario on Linux.
+
+### After backing up, in the corrected Linux version
+
+Quit any older versions too. When opening a project or under “Recently
+opened”, look for “Earlier data unresolved”. Until resolved, these data
+are unavailable for regular reviews, model requests, reports, ZIP export
+and deletion.
+
+- **Check origin** shows the recorded paths and lists the files. Read
+  them individually as text. Page through long files. Compare earlier
+  checkpoints and material normally seen only in the ZIP too. The last
+  recorded path is only a clue.
+- **Confirm assignment** moves the entire review within the data folder.
+  Its ID, history and verdicts are preserved. Confirm only if you can
+  attribute every item to the project shown. Check whether verdicts still
+  apply independently. If the data changes during inspection, check again.
+- **Start a separate review** leaves the earlier data untouched and starts
+  without any of its contents. You can reopen an existing separate review.
+  If the path is unclear, cancel and enter the project's full path on the
+  start screen. With unreadable data or missing proof of a prior assignment,
+  only a separate review is available.
+- **Cancel** keeps your previous project and its drafts open.
+
+If an older version recreates data at the old location, it appears
+separately as unresolved. Keep the two sets of data apart.
+
 ## Recently opened projects, export and delete
+
+New projects on Linux are separated by exact path case. For older data
+read the [guidance on earlier reviews](#earlier-reviews-on-linux) before
+opening the project.
 
 "Recently opened" on the start page (in the desktop app also in the File menu) shows what ainalyxr has stored in its own folder, the most recently opened first. Each entry shows the directory (or "Directory not found"), when it was opened, and how far the review got: frame, triage, overviews of parts, overview, classification, verdicts, decision, comments, notes, and the size of what is stored. Whether a result fits the project as it is today shows only when it is opened.
 
@@ -1562,6 +1652,8 @@ ainalyxr keeps everything it stores in its data folder, `~/.ainalyxr` unless `AI
 | `quota.json` | the last known quota of the clients |
 | `codex/` | Codex's home of its own for ainalyxr, with its sign-in; ainalyxr does not read the sign-in |
 | `kataloge/` | catalogue files of target environments, shared by all projects |
+| `projects/verified/<id>/` | earlier Linux review confirmed under its original ID. The adjacent `<id>.json` records the assignment. Moving or restoring the folder may invalidate it. |
+| `projects/<id>/.origin` | path of a new Linux review. Like the assignment record, excluded from the ZIP. |
 | `projects/<id>/` | one folder per project; the id is derived from the project's path |
 
 In a project's folder:

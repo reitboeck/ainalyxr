@@ -40,3 +40,4 @@ export * from "./review-support.js";
 export * from "./test-evidence.js";
 export * from "./practice.js";
 export { paths } from "./practice-evidence.js";
+export type * from "./origin-contract.js";

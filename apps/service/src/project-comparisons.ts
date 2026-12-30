@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { compareStates, type Comparison, type ReviewState, type TextComparison } from "@ainalyxr/core";
 import { compareText, textIndex } from "./compare-source.js";
 import { readJournal, type Journal } from "./review-store.js";
-import { projectId } from "./store.js";
+import { basename } from "node:path";
 import { S } from "./texts/index.js";
 
 type WorkingState = (journal: Journal, basis: unknown) => Promise<ReviewState>;
@@ -19,7 +19,7 @@ export class ProjectComparisons {
   async compare(request: Record<string, unknown>, working: WorkingState): Promise<Comparison> {
     const { project, revision, basis, left, right } = request;
     const conflict = () => new Error(S().project.historyConflict);
-    if (project !== projectId(this.root) || typeof left !== "string" ||
+    if (project !== basename(this.dataDir) || typeof left !== "string" ||
         (right !== null && typeof right !== "string") || left === right) throw conflict();
     const journal = await readJournal(this.dataDir, new Set(right === null ? [left] : [left, right]));
     if (revision !== journal.entries.length) throw conflict();

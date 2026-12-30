@@ -9,7 +9,7 @@ managed environments; every package is attack surface and a licence to check.
 
 | Package | Where | Purpose |
 | --- | --- | --- |
-| Node.js | everywhere | runtime, tested with 24.15.0 and 26.8.1 on macOS arm64 |
+| Node.js | everywhere | runtime, tested with 24.15.0 and 26.8.1 on macOS arm64, Windows x64 and Ubuntu x64 |
 | pnpm 11 | everywhere | workspace, pinned via `packageManager` |
 | TypeScript | everywhere | language |
 | vitest | everywhere | tests |

@@ -2,7 +2,8 @@
 // client's event lines. It records what it was started with, so a test can check that
 // the service starts the client without tools and in an empty folder. For the prompts of
 // the app it returns small canned answers that fit the test project in flow.test.ts.
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { setTimeout as pause } from "node:timers/promises";
 
 const location = (file) => ({ datei: file, zeilen: "1", zitat: "class" });
 const overview = (name, file) => ({
@@ -14,7 +15,16 @@ const overview = (name, file) => ({
 let prompt = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => (prompt += chunk));
-process.stdin.on("end", () => {
+process.stdin.on("end", async () => {
+  const gate = process.env.AINALYXR_TEST_GATE;
+  if (gate && prompt.includes("BITTE AUF UMFANG WARTEN")) {
+    writeFileSync(gate + ".ready", "");
+    const deadline = Date.now() + 30_000;
+    while (!existsSync(gate + ".release")) {
+      if (Date.now() >= deadline) throw new Error("Missing scope edit");
+      await pause(40);
+    }
+  }
   const fail = prompt.includes("BITTE SCHEITERN");
   let result;
   if (fail) result = "Failed to authenticate";

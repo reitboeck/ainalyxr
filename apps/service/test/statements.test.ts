@@ -268,7 +268,8 @@ describe("the guidance of a project split into statements", () => {
     expect((await again.summary()).review!.view!.rule.blocking).not.toContain("GD2");
   });
 
-  it("stops counting GD0 after withdrawal and keeps the previous decision as stale", async () => {
+  // This scenario persists every mandatory verdict and reopens the project twice.
+  it("stops counting GD0 after withdrawal and keeps the previous decision as stale", { timeout: 20_000 }, async () => {
     const p = await fixed();
     await p.changeSplit({ keep: { path: "README.md", on: true } });
     expect((await finished(p.startSplit(null))).status).toBe("done");
