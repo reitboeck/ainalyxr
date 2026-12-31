@@ -11,28 +11,28 @@ verstanden haben.
 
 ## „Nur die Struktur“
 
-Du öffnest ein großes Projekt in ainalyxr. Das passiert lokal. Jetzt
-möchtest du die KI fragen, welche Dateien du zuerst lesen solltest.
-Was bekommt sie, wenn du die Anfrage bestätigst?
+So haben wir mal beschrieben, was die KI bekommt, wenn du sie fragst,
+welche Dateien eines Projekts du zuerst lesen solltest.
 
-„Nur die Struktur.“ So haben wir das mal beschrieben.
+Dann schauen wir uns an, was bei einer solchen Anfrage tatsächlich
+übertragen werden soll. Die komplette Projektbeschreibung ist dabei. Ein
+Teil der Builddatei auch.
 
-In einem [unserer Tests](../../apps/desktop/test/acceptance.ts#L333-L337)
-geht die Anfrage an ein lokales Testprogramm. Mit dabei sind die komplette
-`README.md` und ein Auszug aus der Builddatei `pom.xml`. Das Testprogramm
-erfährt sogar, was die erfundene Werkstatt mit dem letzten abgeschlossenen
-Auftrag vorhat.
+Beides ist durchaus sinnvoll. Unsere Aussage ist trotzdem falsch.
 
-So viel zu „nur“.
+Inzwischen zeigt ainalyxr vor dem Senden an, aus welchen Dateien Inhalte
+in die Anfrage übernommen werden und ob diese vollständig oder
+auszugsweise enthalten sind.
 
-Die Projektbeschreibung kann der KI helfen, dir einen brauchbaren
-Vorschlag zu machen. Ob du die Beschreibung deines eigenen Projekts
-weitergeben darfst, weißt du allerdings gern **vor** dem Klick.
+Aber woher wissen wir eigentlich, dass diese Anzeige jetzt stimmt?
 
 ## Schau uns in den Code
 
-Heute verwenden Vorschau und Anfrage dieselbe Dateiauswahl. Wie würdest
-du diese Aussage prüfen? Du kannst direkt hier im Repository anfangen.
+Für die [erfundene Werkstatt im Desktop-Test](../../apps/desktop/test/acceptance.ts#L333-L337)
+legen wir eine kurze `README.md` und eine lange Builddatei namens
+`pom.xml` an. Ein lokales Testprogramm übernimmt die Rolle des KI-Clients.
+Im Dialog steht bei der `README.md` „vollständig“ und bei der `pom.xml`
+„gekürzt“. Wie prüfst du, ob das bei beiden Dateien stimmt?
 
 1. **Was steht im Dialog?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1688-L1706)
    liest die Oberfläche `triage.excerpts`. Welche Information bekommst
@@ -52,11 +52,15 @@ du diese Aussage prüfen? Du kannst direkt hier im Repository anfangen.
 <summary>Mit den Tests vergleichen</summary>
 
 Der [Desktop-Test](../../apps/desktop/test/acceptance.ts#L413-L429)
-prüft, ob der Dialog beide Pfade und die richtige Angabe zur Kürzung
-zeigt. Hier geht die kurze `README.md` vollständig mit, die lange
-`pom.xml` nur in Auszügen. In `excerpts` stehen Pfad, Art und
-Kürzungsvermerk. Der Text für die Anfrage steht in `guidance`.
-Beide Einträge entstehen aus demselben Ausschnitt.
+prüft, ob der Dialog beide Dateipfade und die erwarteten Angaben zur
+Kürzung zeigt. Was im Text der Anfrage steht, lässt sich an diesen
+beiden Anzeigen allein noch nicht ablesen.
+
+Schau dir dazu die [drei Zeilen ab `const excerpt`](../../apps/service/src/project-triage.ts#L81-L115) an.
+Für jede Datei bestimmt `capped`, wie viel Text in die Anfrage passt.
+Genau dieser Text landet in `guidance`. Für die Vorschau vergleicht der
+Dienst ihn mit dem Original. Weichen die Texte voneinander ab, vermerkt
+er in `excerpts` neben Pfad und Dateiart, dass er den Text gekürzt hat.
 
 Im [Test des Dienstes](../../apps/service/test/context.test.ts#L313-L325)
 dreht sich das Verhältnis um. Diesmal wird die `README.md` gekürzt,

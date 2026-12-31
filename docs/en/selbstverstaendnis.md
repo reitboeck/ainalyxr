@@ -10,28 +10,27 @@ software.
 
 ## “Just the structure”
 
-You open a large project in ainalyxr. That happens locally. Now you
-want to ask the AI which files to read first. What does it get if
-you confirm the request?
+That’s how we used to describe what the AI gets when you ask it which
+files in a project you should read first.
 
-“Just the structure.” That’s how we used to describe it.
+Then we take a look at what we’re about to send. The entire project
+description is in there. So is part of the build file.
 
-In [one of our tests](../../apps/desktop/test/acceptance.ts#L333-L337)
-a local stand-in receives the request. It includes the entire
-`README.md` and an excerpt from the build file `pom.xml`. The stand-in
-even gets to see what our fictional workshop plans to do with the
-last order it completed.
+It makes sense to include both. What we said is still wrong.
 
-So much for “just”.
+Before you send a request, ainalyxr now lists the files that contribute
+text to it. For each file, you can see whether the request includes the
+full text or just an excerpt.
 
-The project description may help the AI make a useful suggestion.
-Whether you’re allowed to share the description of your own project
-is something you’d quite like to know **before** you click.
+But how do we know the preview is accurate now?
 
 ## Look at our code
 
-Today the preview and the request use the same file selection. How
-would you check that claim? You can start right here in the repository.
+For the [fictional workshop in our desktop test](../../apps/desktop/test/acceptance.ts#L333-L337)
+we create a short `README.md` and a long build file called `pom.xml`.
+A local test program stands in for the AI client. The dialog labels
+`README.md` “complete” and `pom.xml` “truncated”. How would you check
+whether both labels are accurate?
 
 1. **What does the dialog show?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1688-L1706)
    the interface reads `triage.excerpts`. What do you learn about each
@@ -50,11 +49,14 @@ would you check that claim? You can start right here in the repository.
 <summary>Compare your reasoning with the tests</summary>
 
 The [desktop test](../../apps/desktop/test/acceptance.ts#L413-L429)
-checks that the dialog shows both paths and their correct truncation
-status. Here the short `README.md` goes through in full and the long
-`pom.xml` is cut short. The entries in `excerpts` record the path,
-file type and whether the text was cut. The text for the request
-is in `guidance`. Both entries come from the same excerpt.
+checks that the dialog shows both paths and the expected labels.
+Those labels alone can’t tell us what text went into the request.
+
+Look at the [three lines starting with `const excerpt`](../../apps/service/src/project-triage.ts#L81-L115).
+For each file, `capped` determines how much text fits in the request.
+That exact text goes into `guidance`. To prepare the preview, the service
+compares it with the original. If the two differ, it marks the text as
+truncated in `excerpts`, alongside the path and file type.
 
 The [service test](../../apps/service/test/context.test.ts#L313-L325)
 reverses the outcome. This time `README.md` is cut short even though

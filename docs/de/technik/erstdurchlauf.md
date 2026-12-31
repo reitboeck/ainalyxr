@@ -29,10 +29,11 @@ bleibt Gegenstand der [moderierten Erprobung](erprobung.md).
   negativen Urteil zeigte sie nur noch TE3. Sie hatte Festlegungen
   zunächst mitgezählt und später ausgeblendet. Die Leiste trennt beides
   und führt auch bei einem überholten Abschluss zur offenen Festlegung.
-- „Nur die Struktur“ verdeckte die tatsächlich mitgesendeten Texte. Die
-  Vorschau nutzt jetzt dieselbe Dateiauswahl wie der Versand. Der
-  [Diensttest](../../../apps/service/test/context.test.ts) prüft die
-  Bytegrenze und ausgelassene Dateien. Ein [weiterer Test](../../../apps/service/test/support.test.ts)
+- „Nur die Struktur“ ließ offen, welche Texte aus Projektvorgaben und
+  Builddateien mitgingen. Heute zeigt der [Dialog](../../../apps/desktop/test/acceptance.ts#L413-L429)
+  vor dem Senden für jede dieser Dateien den Pfad und ob der Text vollständig
+  oder gekürzt mitgeht. Der [Diensttest](../../../apps/service/test/context.test.ts)
+  prüft die Bytegrenze und ausgelassene Dateien. Ein [weiterer Test](../../../apps/service/test/support.test.ts#L502-L515)
   prüft den Versandstopp bei ungeklärter Weitergabe.
 - Die Vorschau der Teil-Lagebilder zählte nur die Quelldateien. Die
   Vorgaben gehen bei jedem Teil mit. Eine 60.001 Byte lange Vorgabe
