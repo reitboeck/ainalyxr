@@ -67,6 +67,20 @@ tools.
   Neither change adds runtime dependencies to the app. File patterns
   were checked. No universal package was built.
 
+### Headers for native modules
+
+During packaging, Electron Forge tools can read headers from an archive.
+`@electron/node-gyp`, `@electron/rebuild` and `cacache` use `tar@8.2.3`.
+The [node-gyp patch](../../../patches/electron-node-gyp@10.2.0-electron.2.patch)
+passes the stream from the checksum transform as input to `tar.extract`.
+The previous use of the extractor as a writable destination fails with
+tar 8. The [tooling test](../../../scripts/check-headers.test.ts) supplies
+invented data in place of downloads. It checks file filtering and
+rejection of a mismatched checksum. Reassess the patch when changing
+node-gyp or tar.
+
+### Test tooling
+
 Angular Build 22.1.6 lists Vitest 4 as an optional peer. The project
 runs Vitest 5.0.5 directly. `pnpm peers check` reports this discrepancy.
 Recheck compatibility before switching to Angular's test builder.

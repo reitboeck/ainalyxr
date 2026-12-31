@@ -6,3 +6,6 @@ Third-party packages it depends on keep their own licences.
 
 ainalyxr modifies Monaco Editor's ES module domSanitize.js to import the
 separately resolved DOMPurify package in place of its embedded copy.
+
+ainalyxr adapts the header download in @electron/node-gyp's lib/install.js
+to pass the checked stream to tar 8 during development.
