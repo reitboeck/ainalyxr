@@ -4281,7 +4281,13 @@ Ergänzung zu 71. Die Freigabe zur Veröffentlichung steht aus.
    und ausdrücklicher Risikoentscheidung klären. Die übrigen Meldungen
    dokumentieren und nachverfolgen.
 
-**Stand der Quelltext-Alpha.** Für Startseite, Infofenster und PDF sowie beide READMEs gilt die Icon-Variante aus Punkt 4. Sie ersetzt die Wortmarke aus 48 und 76.
+**Stand der Quelltext-Alpha.** Auf der Startseite der App, im Infofenster
+und im PDF ersetzt das Icon aus Punkt 4 die Wortmarke aus 48 und 76.
+
+**Nachtrag vom 31.12.2026.** Für die deutsche und die englische README
+hat der Maintainer die Originalwortmarke als PNG für helle und dunkle
+Hintergründe freigegeben. Die SVG-Konturen der Wortmarke bleiben außerhalb
+des öffentlichen Repositorys.
 
 ## 118. Umgebungsvorgaben in Modellanfragen
 2026-12-27
