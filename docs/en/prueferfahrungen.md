@@ -20,7 +20,9 @@ suggested the AI would see only the project structure. The request
 also included project guidance and excerpts from build files. Anyone
 deciding whether to share that material needs to know this beforehand.
 
-Today the [preview and request use the same selection](../../apps/service/src/project-triage.ts#L81-L115).
+Before you send the request, you can now see which project guidance
+and build files contribute text. To flag a file as truncated, the service
+[compares the excerpt with the original](../../apps/service/src/project-triage.ts#L81-L115).
 In the [test with an unresolved sharing question](../../apps/service/test/support.test.ts#L502-L515)
 the build file appears in the preview. The request never reaches the
 stand-in client. How a real provider handles data after handoff is a

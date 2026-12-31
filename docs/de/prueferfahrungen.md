@@ -22,7 +22,9 @@ Projektstruktur. Die Anfrage enthielt auch Text aus Projektvorgaben
 und Auszüge aus Builddateien. Wer über die Weitergabe entscheiden soll,
 braucht diese Information vorher.
 
-Heute entstehen [Vorschau und Anfrage aus derselben Auswahl](../../apps/service/src/project-triage.ts#L81-L115).
+Vor dem Senden siehst du jetzt, aus welchen Vorgaben und Builddateien
+Text mitgeht. Für den Hinweis „gekürzt“ vergleicht der Dienst den
+[Auszug mit dem Original](../../apps/service/src/project-triage.ts#L81-L115).
 Im [Test mit einer offenen Weitergabefrage](../../apps/service/test/support.test.ts#L502-L515)
 steht die Builddatei in der Vorschau. Die Anfrage erreicht den Testclient
 nicht. Was ein echter Anbieter mit Daten nach der Übergabe macht,
