@@ -1,6 +1,9 @@
-# ainalyxr
-
-<img src="apps/desktop/assets/branding/icon.svg" alt="ainalyxr" width="88">
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/branding/logo-dark.png">
+    <img src="docs/branding/logo.png" alt="ainalyxr" width="320">
+  </picture>
+</h1>
 
 **English** | [Deutsch](README.de.md)
 

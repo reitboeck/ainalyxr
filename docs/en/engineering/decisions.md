@@ -4138,7 +4138,13 @@ Supplement to 71. Permission to publish is still pending.
    each high or critical issue or document evidence and obtain an explicit
    risk decision for that advisory. Record and track the remaining issues.
 
-**Source alpha.** The start page, About dialog, PDF and both READMEs use the icon variant from item 4. It replaces the wordmark described in 48 and 76.
+**Source alpha.** The app’s start page, About dialog and PDF use the icon
+from item 4 in place of the wordmark described in 48 and 76.
+
+**Update on 31 December 2026.** The maintainer approved the original
+wordmark as PNG images for light and dark backgrounds in both the German
+and English READMEs. The SVG outlines of the wordmark remain outside the
+public repository.
 
 ## 118. Environment requirements in model requests
 2026-12-27
