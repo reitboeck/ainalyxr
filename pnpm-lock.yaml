@@ -19,12 +19,13 @@ overrides:
   '@electron/packager>extract-zip': npm:@electron-internal/extract-zip@1.0.11
   '@electron/universal>minimatch': 11.0.26
   '@electron/rebuild@3.7.2>@electron/node-gyp': 10.2.0-electron.2
-  '@electron/node-gyp>tar': 8.2.1
-  '@electron/rebuild>tar': 8.2.1
-  cacache>tar: 8.2.1
+  '@electron/node-gyp>tar': 8.2.3
+  '@electron/rebuild>tar': 8.2.3
+  cacache>tar: 8.2.3
   external-editor>tmp: 0.2.7
 
 patchedDependencies:
+  '@electron/node-gyp@10.2.0-electron.2': dc2defce04188687c593577e12647fbb133a576387dcdb33c76e079e89c4da20
   monaco-editor@0.56.0: 7f23d0617717d3af88bc425627536b09b76fe883a9f3e43dc1341dcb4026018f
 
 importers:
@@ -3505,8 +3506,8 @@ packages:
     resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
     engines: {node: '>=6'}
 
-  tar@8.2.1:
-    resolution: {integrity: sha512-UEFA/1FvBZJDftJjqng+aNGmjCOno9kKg2dpKeXDFwn08CwPCfkPOsVj1ChABiMDs/BMPvRMo11KAsKAxh+C5A==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   terser@5.51.4:
@@ -4362,7 +4363,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@electron/node-gyp@10.2.0-electron.2(bluebird@3.7.2)(supports-color@8.1.1)':
+  '@electron/node-gyp@10.2.0-electron.2(patch_hash=dc2defce04188687c593577e12647fbb133a576387dcdb33c76e079e89c4da20)(bluebird@3.7.2)(supports-color@8.1.1)':
     dependencies:
       env-paths: 2.2.1
       exponential-backoff: 3.1.3
@@ -4372,7 +4373,7 @@ snapshots:
       nopt: 6.0.0
       proc-log: 2.0.1
       semver: 7.8.6
-      tar: 8.2.1
+      tar: 8.2.3
       which: 2.0.2
     transitivePeerDependencies:
       - bluebird
@@ -4425,7 +4426,7 @@ snapshots:
 
   '@electron/rebuild@3.7.2(bluebird@3.7.2)(supports-color@8.1.1)':
     dependencies:
-      '@electron/node-gyp': 10.2.0-electron.2(bluebird@3.7.2)(supports-color@8.1.1)
+      '@electron/node-gyp': 10.2.0-electron.2(patch_hash=dc2defce04188687c593577e12647fbb133a576387dcdb33c76e079e89c4da20)(bluebird@3.7.2)(supports-color@8.1.1)
       '@malept/cross-spawn-promise': 2.0.0
       chalk: 4.1.2
       debug: 4.4.3(supports-color@8.1.1)
@@ -4437,7 +4438,7 @@ snapshots:
       ora: 5.4.1
       read-binary-file-arch: 1.0.6(supports-color@8.1.1)
       semver: 7.8.6
-      tar: 8.2.1
+      tar: 8.2.3
       yargs: 17.7.3
     transitivePeerDependencies:
       - bluebird
@@ -5547,7 +5548,7 @@ snapshots:
       promise-inflight: 1.0.1(bluebird@3.7.2)
       rimraf: 3.0.2
       ssri: 9.0.1
-      tar: 8.2.1
+      tar: 8.2.3
       unique-filename: 2.0.1
     transitivePeerDependencies:
       - bluebird
@@ -7359,7 +7360,7 @@ snapshots:
 
   tapable@2.3.4: {}
 
-  tar@8.2.1: {}
+  tar@8.2.3: {}
 
   terser@5.51.4:
     dependencies:

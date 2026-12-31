@@ -34,9 +34,9 @@ overrides:
   # holds the same fork with a checksum. The other pins hold transitive versions at tested ones.
   # All of this is used while packaging only and is not part of the program.
   '@electron/rebuild@3.7.2>@electron/node-gyp': '10.2.0-electron.2'
-  '@electron/node-gyp>tar': '8.2.1'
-  '@electron/rebuild>tar': '8.2.1'
-  'cacache>tar': '8.2.1'
+  '@electron/node-gyp>tar': '8.2.3'
+  '@electron/rebuild>tar': '8.2.3'
+  'cacache>tar': '8.2.3'
   'external-editor>tmp': '0.2.7'
 
 peerDependencyRules:
@@ -46,3 +46,5 @@ peerDependencyRules:
 # Use the updated dependency instead of Monaco's embedded copy in the ESM viewer.
 patchedDependencies:
   monaco-editor@0.56.0: patches/monaco-editor@0.56.0.patch
+  # tar 8 consumes an input stream and returns a promise instead of a writable.
+  '@electron/node-gyp@10.2.0-electron.2': patches/electron-node-gyp@10.2.0-electron.2.patch

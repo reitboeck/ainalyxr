@@ -70,6 +70,20 @@ beschränken sie auf die jeweiligen Werkzeuge.
   Beide neuen Einbindungen erfordern keine eigenen Laufzeitpakete der App.
   Die Dateimuster sind geprüft. Ein Universal-Paket wurde nicht gebaut.
 
+### Header für native Module
+
+Beim Paketieren können die Werkzeuge von Electron Forge Header aus einem
+Archiv lesen. `@electron/node-gyp`, `@electron/rebuild` und `cacache` verwenden
+`tar@8.2.3`. Der [Patch für node-gyp](../../../patches/electron-node-gyp@10.2.0-electron.2.patch)
+übergibt den Datenstrom nach der Prüfsummenberechnung als Eingabe an
+`tar.extract`. Die frühere Übergabe als beschreibbares Ziel scheitert mit
+tar 8. Der [Werkzeugtest](../../../scripts/check-headers.test.ts) ersetzt
+den Download durch erfundene Daten. Er prüft die Auswahl der Dateien
+und die Ablehnung einer falschen Prüfsumme. Beim Wechsel von node-gyp
+oder tar erneut prüfen, ob der Patch noch nötig ist.
+
+### Testwerkzeuge
+
 Angular Build 22.1.6 nennt Vitest 4 als optionalen Peer. Der direkte
 Vitest-Aufruf des Projekts verwendet 5.0.5. `pnpm peers check` weist auf
 diese Abweichung hin. Bei einem Wechsel auf den Angular-Test-Builder die
