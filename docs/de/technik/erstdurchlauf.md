@@ -30,7 +30,7 @@ bleibt Gegenstand der [moderierten Erprobung](erprobung.md).
   zunächst mitgezählt und später ausgeblendet. Die Leiste trennt beides
   und führt auch bei einem überholten Abschluss zur offenen Festlegung.
 - „Nur die Struktur“ ließ offen, welche Texte aus Projektvorgaben und
-  Builddateien mitgingen. Heute zeigt der [Dialog](../../../apps/desktop/test/acceptance.ts#L413-L429)
+  Builddateien mitgingen. Heute zeigt der [Dialog](../../../apps/desktop/test/acceptance.ts#L451-L467)
   vor dem Senden für jede dieser Dateien den Pfad und ob der Text vollständig
   oder gekürzt mitgeht. Der [Diensttest](../../../apps/service/test/context.test.ts)
   prüft die Bytegrenze und ausgelassene Dateien. Ein [weiterer Test](../../../apps/service/test/support.test.ts#L502-L515)

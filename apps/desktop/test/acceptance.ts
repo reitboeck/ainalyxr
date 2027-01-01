@@ -1,4 +1,5 @@
 /** Opt-in test of the built Angular page, IPC, service host, persistence and printed report. */
+import { channels } from "../src/contract.js";
 import { readJournal, updateJournal } from "../../service/dist/review-store.js";
 import { POINT_IDS, sourceOf } from "../../../packages/core/dist/review.js";
 import { reviewEntry } from "../../../packages/core/dist/review-history.js";
@@ -134,6 +135,43 @@ async function exercise(win: BrowserWindow) {
     await met();
   };
   if (process.argv.at(-2) === "origin") return checkOrigins();
+  // Compare the actual rendered images to the two PNGs used in the READMEs.
+  const wordmark = async (container: string, dark: boolean) => {
+    const file = dark ? "logo-dark.png" : "logo.png";
+    const expected = readFileSync(resolve("../../docs/branding", file)).toString("base64");
+    const selector = container + " av-logo img";
+    await visible(selector);
+    const image = await read(async s => {
+      const img = document.querySelector<HTMLImageElement>(s)!;
+      await img.decode();
+      return { src: img.currentSrc, alt: img.alt, width: img.width, height: img.height };
+    }, selector);
+    assert.equal(image.alt, "ainalyxr");
+    assert(image.src === "data:image/png;base64," + expected, "Unexpected wordmark in " + container);
+    assert(image.height > 0 && image.width > image.height * 2, "Wordmark clipped in " + container);
+  };
+  await visible(".opening button");
+  await wordmark(".empty", false);
+  page.send(channels.menu, "about");
+  await wordmark(".dialog.about", false);
+  await click(".dialog.about button");
+  if (!firstReview) {
+    // Stay in dark mode through PDF export. The cover must still use the light-background PNG.
+    page.send(channels.menu, "settings");
+    const mode = ".dialog.settings select[aria-label]";
+    await visible(mode);
+    await read(s => {
+      const select = document.querySelector<HTMLSelectElement>(s)!;
+      select.value = "dunkel";
+      select.dispatchEvent(new Event("change"));
+    }, mode);
+    await until("dark theme", () => read(() => document.documentElement.dataset.mode === "dunkel"));
+    await click(".dialog.settings .buttons button");
+    await wordmark(".empty", true);
+    page.send(channels.menu, "about");
+    await wordmark(".dialog.about", true);
+    await click(".dialog.about button");
+  }
   if (firstReview) {
     // Defer the answer until a later release. The markers must stay with K1.
     const practice = "av-practice ";
@@ -1296,6 +1334,13 @@ const archive = join(home, "Prüfung & Export.zip");
 dialog.showSaveDialog = async (...args: unknown[]) => {
   const { defaultPath } = args.at(-1) as { defaultPath: string };
   assert.match(defaultPath, /\.(pdf|zip)$/);
+  if (defaultPath.endsWith(".pdf")) {
+    const win = args[0] as BrowserWindow;
+    const source = await win.webContents.executeJavaScript(
+      "document.querySelector('.print-host .cover av-logo img')?.currentSrc");
+    const expected = readFileSync(resolve("../../docs/branding/logo.png")).toString("base64");
+    assert(source === "data:image/png;base64," + expected, "Missing or incorrect PDF cover wordmark");
+  }
   return { canceled: false, filePath: defaultPath.endsWith(".zip") ? archive : pdf };
 };
 app.once("browser-window-created", (_, win) => {

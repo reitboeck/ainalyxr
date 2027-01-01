@@ -155,7 +155,7 @@ button.cell:hover { color: var(--ink); background: var(--sel); }
 .tag.fact { color: var(--fact-edge); border: 1px solid var(--fact-rule); background: var(--fact); }
 .empty { flex: 1; margin: 8vh auto 0; max-width: 90ch; width: 100%; text-align: center; color: var(--soft); overflow: auto; }
 /* The word mark at the size it is meant to be seen: on the start page and in "About ainalyxr". */
-.hero { height: 64px; color: var(--ink); margin-bottom: 18px; }
+.hero { height: 64px; margin-bottom: 18px; }
 .opening { display: flex; gap: 8px; margin: 18px 0 4px; }
 .opening .path { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13px; padding: 6px 10px; }
 .opening button { padding: 6px 14px; }

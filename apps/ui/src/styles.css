@@ -130,6 +130,8 @@ input, select { font: inherit; font-size: 13.5px; padding: 5px 9px; border-radiu
 .print-host { display: none; }
 @page { size: A4; margin: 16mm 15mm 18mm; }
 @media print {
+  /* Chromium also uses the root colour scheme for the page margins. */
+  :root:has(body.printing-report) { color-scheme: light; }
   html:has(body.printing-report), body.printing-report { height: auto !important; overflow: visible !important; background: #fff !important; }
   body.printing-report av-root { display: block !important; height: auto !important; overflow: visible !important; }
   body.printing-report av-root > :not(.print-host) { display: none !important; }
