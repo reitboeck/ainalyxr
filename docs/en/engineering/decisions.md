@@ -1981,6 +1981,8 @@ source for known vulnerabilities (SC3).
 **Superseded/changed by**
 
 - The logo left the top bar; it stands on the start page and in "About ainalyxr": 76.
+- For the public app and PDF, see the 1 January 2027 update to decision 117.
+  The build embeds the PNG wordmarks.
 
 ## 49. Situation "tablet or smartphone"
 2026-12-05
@@ -4138,13 +4140,20 @@ Supplement to 71. Permission to publish is still pending.
    each high or critical issue or document evidence and obtain an explicit
    risk decision for that advisory. Record and track the remaining issues.
 
-**Source alpha.** The app’s start page, About dialog and PDF use the icon
+**At the start of the source alpha.** The app’s start page, About dialog and PDF used the icon
 from item 4 in place of the wordmark described in 48 and 76.
 
 **Update on 31 December 2026.** The maintainer approved the original
 wordmark as PNG images for light and dark backgrounds in both the German
 and English READMEs. The SVG outlines of the wordmark remain outside the
 public repository.
+
+**Update on 1 January 2027.** The start page and “About ainalyxr” now
+use the same two PNGs as the READMEs. The wordmark follows the app’s
+light or dark appearance, including when it follows the system setting.
+The white PDF cover always uses dark lettering. At runtime the app needs
+neither network access nor the documentation folder to show the wordmark.
+The app icon and browser favicon are unchanged.
 
 ## 118. Environment requirements in model requests
 2026-12-27

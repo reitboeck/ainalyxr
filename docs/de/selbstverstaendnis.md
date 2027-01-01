@@ -28,13 +28,13 @@ Aber woher wissen wir eigentlich, dass diese Anzeige jetzt stimmt?
 
 ## Schau uns in den Code
 
-Für die [erfundene Werkstatt im Desktop-Test](../../apps/desktop/test/acceptance.ts#L333-L337)
+Für die [erfundene Werkstatt im Desktop-Test](../../apps/desktop/test/acceptance.ts#L371-L375)
 legen wir eine kurze `README.md` und eine lange Builddatei namens
 `pom.xml` an. Ein lokales Testprogramm übernimmt die Rolle des KI-Clients.
 Im Dialog steht bei der `README.md` „vollständig“ und bei der `pom.xml`
 „gekürzt“. Wie prüfst du, ob das bei beiden Dateien stimmt?
 
-1. **Was steht im Dialog?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1688-L1706)
+1. **Was steht im Dialog?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1691-L1709)
    liest die Oberfläche `triage.excerpts`. Welche Information bekommst
    du für jede Datei? Woher weißt du, ob der Text vollständig mitgeht?
 2. **Was geht mit?** In [`ProjectTriage.material`](../../apps/service/src/project-triage.ts#L81-L115)
@@ -51,7 +51,7 @@ Im Dialog steht bei der `README.md` „vollständig“ und bei der `pom.xml`
 <details>
 <summary>Mit den Tests vergleichen</summary>
 
-Der [Desktop-Test](../../apps/desktop/test/acceptance.ts#L413-L429)
+Der [Desktop-Test](../../apps/desktop/test/acceptance.ts#L451-L467)
 prüft, ob der Dialog beide Dateipfade und die erwarteten Angaben zur
 Kürzung zeigt. Was im Text der Anfrage steht, lässt sich an diesen
 beiden Anzeigen allein noch nicht ablesen.

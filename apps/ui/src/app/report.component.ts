@@ -43,7 +43,7 @@ import { decisionLabel, deviationText, findingLabel, onSheet, placeOk, placeStat
     @let s = r.summary;
     @let f = frame();
     <section class="cover">
-      <av-logo class="logo" />
+      <av-logo class="logo" [paper]="true" />
       <div class="band">
         <div class="brand">{{ t.brand }}</div>
         <h1>{{ label() }}</h1>
@@ -533,7 +533,7 @@ import { decisionLabel, deviationText, findingLabel, onSheet, placeOk, placeStat
     .k-note { --k: var(--note); --k-bg: var(--note-bg); --k-ink: var(--note-ink); }
     .k-look { --k: var(--look); --k-bg: var(--look-bg); --k-ink: var(--look-ink); }
     /* The word mark on the white above the band, in the colours of the user's file. */
-    .cover .logo { height: 9mm; margin: 2mm 0 3mm; }
+    .cover .logo { height: 13mm; margin: 2mm 0 3mm; }
     .cover .band { background: var(--brand); color: #fff; padding: 14mm 8mm 7mm; }
     .cover .band .brand { font-size: 10pt; letter-spacing: .12em; text-transform: uppercase; color: #b9cde4; font-weight: 700; }
     .cover .band h1 { color: #fff; margin-top: 3mm; }

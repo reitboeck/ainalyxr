@@ -31,7 +31,7 @@ their own is a question for the [moderated evaluation](erprobung.md).
   pending setting even when a closing decision is stale.
 - “Just the structure” left out the fact that the request also included
   text from project guidance and build files. Before you send the request,
-  the [dialog](../../../apps/desktop/test/acceptance.ts#L413-L429) now shows
+  the [dialog](../../../apps/desktop/test/acceptance.ts#L451-L467) now shows
   each file’s path and whether the request includes the full text or an
   excerpt. The [service test](../../../apps/service/test/context.test.ts)
   checks byte limits and omitted files. A [further test](../../../apps/service/test/support.test.ts#L502-L515)

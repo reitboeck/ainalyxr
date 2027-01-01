@@ -2054,6 +2054,8 @@ eine Quelle für bekannte Schwachstellen (SC3).
 **Ersetzt/geändert durch**
 
 - Das Logo ist aus der oberen Leiste heraus; es steht auf der Startseite und in „Über ainalyxr“: 76.
+- Für die Wortmarke in der öffentlichen App und im PDF gilt der Nachtrag zu 117
+  vom 01.01.2027. Die PNGs werden beim Bau eingebettet.
 
 ## 49. Lage „Tablet oder Smartphone“
 2026-12-05
@@ -4281,13 +4283,21 @@ Ergänzung zu 71. Die Freigabe zur Veröffentlichung steht aus.
    und ausdrücklicher Risikoentscheidung klären. Die übrigen Meldungen
    dokumentieren und nachverfolgen.
 
-**Stand der Quelltext-Alpha.** Auf der Startseite der App, im Infofenster
-und im PDF ersetzt das Icon aus Punkt 4 die Wortmarke aus 48 und 76.
+**Beim Start der Quelltext-Alpha.** Auf der Startseite der App, im Infofenster
+und im PDF ersetzte das Icon aus Punkt 4 die Wortmarke aus 48 und 76.
 
 **Nachtrag vom 31.12.2026.** Für die deutsche und die englische README
 hat der Maintainer die Originalwortmarke als PNG für helle und dunkle
 Hintergründe freigegeben. Die SVG-Konturen der Wortmarke bleiben außerhalb
 des öffentlichen Repositorys.
+
+**Nachtrag vom 01.01.2027.** Die Startseite und „Über ainalyxr“ zeigen
+jetzt dieselben beiden PNGs wie die READMEs. Maßgeblich ist die helle
+oder dunkle Darstellung der App, auch wenn sie der Systemeinstellung
+folgt. Das weiße PDF-Deckblatt verwendet immer die dunkle Schrift.
+Die App benötigt dafür weder eine Netzwerkverbindung noch die Dateien
+aus dem Dokumentationsordner zur Laufzeit. App-Icon und Browser-Symbol
+bleiben unverändert.
 
 ## 118. Umgebungsvorgaben in Modellanfragen
 2026-12-27

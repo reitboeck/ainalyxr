@@ -1185,8 +1185,11 @@ export class AppComponent implements OnInit, OnDestroy {
           return;
         }
         this.report.set(data);
-        // Two frames: one to render the report, one to lay it out before it is printed.
+        // Layout alone does not guarantee that the image on the hidden cover is ready.
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const logo = document.querySelector<HTMLImageElement>(".print-host av-logo img");
+        // If decoding fails, keep the report printable with the image's alternative text.
+        await logo?.decode().catch(() => undefined);
         if (!current()) {
           if (generation === this.reportEpoch) this.reportNote.set(this.t.cycles.changed);
           return;

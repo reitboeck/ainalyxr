@@ -79,13 +79,13 @@ export function excerpt(src: string, key: string, anchor: string) {
 // These excerpts are cited in the essays. Check meaning-bearing text, not just line counts.
 // When a link moves, inspect the prose in both languages before changing the reference.
 const citations: Record<string, string[]> = {
-  "apps/desktop/test/acceptance.ts#L333-L337": ["writeFileSync(readme, ", "pom.xml"],
-  "apps/ui/src/app/app.component.ts#L1688-L1706": ["askTriage()", "s.triage.excerpts.map"],
+  "apps/desktop/test/acceptance.ts#L371-L375": ["writeFileSync(readme, ", "pom.xml"],
+  "apps/ui/src/app/app.component.ts#L1691-L1709": ["askTriage()", "s.triage.excerpts.map"],
   "apps/service/src/project-triage.ts#L81-L115": ["guidance.push", "excerpts.push", "cut: excerpt !== text"],
   "packages/core/src/triage.ts#L65-L77": ["input.guidance.map"],
   "apps/service/src/project-summary.ts#L122": ["excerpts: material.excerpts"],
   "apps/service/src/project.ts#L256-L268": ["startTriage(", "token !== material.token"],
-  "apps/desktop/test/acceptance.ts#L413-L429": ["README.md · complete", "pom.xml"],
+  "apps/desktop/test/acceptance.ts#L451-L467": ["README.md · complete", "pom.xml"],
   "apps/service/test/context.test.ts#L313-L325": ["previews exactly", "repeat(12000)"],
   "apps/service/src/project-guidance.ts#L24-L34": ["function capped", "Buffer.byteLength"],
   "apps/service/test/context.test.ts#L347-L352": ["binds dispatch and plan application"],

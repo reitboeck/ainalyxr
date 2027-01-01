@@ -26,13 +26,13 @@ But how do we know the preview is accurate now?
 
 ## Look at our code
 
-For the [fictional workshop in our desktop test](../../apps/desktop/test/acceptance.ts#L333-L337)
+For the [fictional workshop in our desktop test](../../apps/desktop/test/acceptance.ts#L371-L375)
 we create a short `README.md` and a long build file called `pom.xml`.
 A local test program stands in for the AI client. The dialog labels
 `README.md` “complete” and `pom.xml` “truncated”. How would you check
 whether both labels are accurate?
 
-1. **What does the dialog show?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1688-L1706)
+1. **What does the dialog show?** In [`askTriage`](../../apps/ui/src/app/app.component.ts#L1691-L1709)
    the interface reads `triage.excerpts`. What do you learn about each
    file? How can you tell whether the request includes the full text?
 2. **What goes into the request?** In [`ProjectTriage.material`](../../apps/service/src/project-triage.ts#L81-L115)
@@ -48,7 +48,7 @@ whether both labels are accurate?
 <details>
 <summary>Compare your reasoning with the tests</summary>
 
-The [desktop test](../../apps/desktop/test/acceptance.ts#L413-L429)
+The [desktop test](../../apps/desktop/test/acceptance.ts#L451-L467)
 checks that the dialog shows both paths and the expected labels.
 Those labels alone can’t tell us what text went into the request.
 
